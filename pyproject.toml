@@ -17,6 +17,7 @@ dependencies = [
     "matplotlib",
     "scipy",
     "scikit-learn",
+    "xgboost",
     "torch",
     "streamlit",
     "folium",

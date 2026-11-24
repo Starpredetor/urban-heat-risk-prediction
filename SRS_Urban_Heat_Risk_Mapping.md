@@ -76,7 +76,7 @@ All are free. Landsat 8/9 thermal is 100 m native, distributed on a 30 m grid; r
 | Weather | ERA5-Land |
 | GIS | QGIS, GeoPandas |
 | Image processing | Rasterio, GDAL |
-| Traditional ML | Scikit-learn |
+| Traditional ML | Scikit-learn; XGBoost (random-forest mode, CUDA GPU) for the Phase 6 Random Forest |
 | Deep learning | PyTorch |
 | Prediction model | ConvLSTM |
 | Dashboard | Streamlit |
@@ -259,6 +259,7 @@ These record decisions needed to carry out the plan; they add no features.
 | A12 | Phase 5, hotspots | Hotspot = a cell at or above its own city's 90th percentile of March-May LST that year (city-relative); persistent hotspot = hotspot in at least half of the years with data. |
 | A13 | Phase 5, change over time | Trend = least-squares slope of March-May LST on year per cell with at least 15 years (C/decade). Spatial change = (cell − city mean) 2021-2025 minus the same in 2001-2005, separating where heat moved from overall warming. |
 | A10 | Phase 4, ERA5-Land features | Daily values averaged over each MODIS 8-day period (cut at year end), so weather lines up with LST. Wind speed = period mean of daily speed from daily-mean u and v. Variables: 2 m air temperature, dewpoint, skin temperature, 10 m wind speed. |
+| A14 | Phase 6, Random Forest inputs and split | One sample = one 1 km city cell in one MODIS 8-day composite with valid LST (the target). NDVI/NDBI/NDWI = 1 km Landsat features of the latest selected Landsat year at or before the composite's year, so the baseline covers 2014-2025. Land-cover proportions = WorldCover 2021 shares. Weather = the four ERA5-Land variables of the same 8-day period (A10). Previous temperature observations = the cell's LST in each of the 3 preceding composites (missing when cloudy; the Random Forest accepts missing values) and its latest valid LST within the preceding 12 composites with its age. Split by whole years: train 2014-2019, validation 2020-2022 (hyper-parameter choice only), test 2023-2025, matching FR-7.5; the final model is refitted on train + validation. The forest is built with XGBoost in random-forest mode (one round of 200 independent trees, learning rate 1, rows and inputs sampled per tree, predictions averaged) so it trains on the CUDA GPU and scales unchanged to a larger GPU server; scikit-learn computes metrics and permutation importance. |
 
 ## 6. Known issues to resolve during the phases
 | Issue | Phase | Note |

@@ -18,6 +18,7 @@ tqdm
 matplotlib
 scipy
 scikit-learn
+xgboost             # Phase 6 Random Forest on the CUDA GPU (random-forest mode)
 streamlit
 folium
 plotly
