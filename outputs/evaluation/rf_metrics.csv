@@ -1,0 +1,37 @@
+split,group,value,n,mae_c,rmse_c,r2,mean_error_c
+test,all,both cities,55674,1.4664,1.9636,0.6953,0.744
+test,city,Mumbai,45957,1.4614,1.9354,0.6934,0.7025
+test,city,Navi Mumbai,9717,1.49,2.0919,0.6958,0.9405
+test,year,2023,19716,1.5238,2.0915,0.6365,0.4097
+test,year,2024,18376,1.382,1.7993,0.7084,0.7596
+test,year,2025,17582,1.4902,1.9801,0.6865,1.1026
+test,season,March-May,17004,1.3823,1.9083,0.4777,0.3771
+test,season,June-September,8315,2.2225,2.9798,0.2668,1.1172
+test,season,October-February,30355,1.3064,1.6124,0.6427,0.8473
+test,city_season,"Mumbai, June-September",7037,2.202,2.8362,0.257,1.0431
+test,city_season,"Mumbai, March-May",13983,1.4233,1.9767,0.4311,0.3746
+test,city_season,"Mumbai, October-February",24937,1.2738,1.5628,0.6657,0.7902
+test,city_season,"Navi Mumbai, June-September",1278,2.3354,3.6714,0.283,1.5248
+test,city_season,"Navi Mumbai, March-May",3021,1.1925,1.5532,0.6269,0.3887
+test,city_season,"Navi Mumbai, October-February",5418,1.4564,1.8232,0.5297,1.1104
+train+validation,all,both cities,174211,0.6185,0.924,0.9383,0.0018
+train+validation,city,Mumbai,143430,0.613,0.9191,0.9375,-0.0078
+train+validation,city,Navi Mumbai,30781,0.644,0.9464,0.9389,0.0462
+train+validation,year,2014,20015,0.6305,0.9242,0.9392,0.033
+train+validation,year,2015,20903,0.6852,1.0378,0.9157,-0.0525
+train+validation,year,2016,18643,0.6558,0.9976,0.939,-0.1148
+train+validation,year,2017,19461,0.5722,0.8889,0.947,0.0246
+train+validation,year,2018,19013,0.5345,0.7469,0.9489,0.0719
+train+validation,year,2019,19403,0.6162,0.8674,0.9436,-0.0112
+train+validation,year,2020,18936,0.6006,0.8521,0.9468,-0.035
+train+validation,year,2021,19604,0.6472,1.0617,0.9263,0.0874
+train+validation,year,2022,18233,0.6176,0.8808,0.9363,0.0112
+train+validation,season,March-May,53593,0.5521,0.7517,0.9261,-0.0178
+train+validation,season,June-September,28976,1.077,1.5984,0.852,-0.0082
+train+validation,season,October-February,91642,0.5123,0.6963,0.9324,0.0163
+train+validation,city_season,"Mumbai, June-September",24313,1.0725,1.5912,0.8506,0.0013
+train+validation,city_season,"Mumbai, March-May",43969,0.5495,0.7485,0.9221,-0.0241
+train+validation,city_season,"Mumbai, October-February",75148,0.5015,0.6822,0.9359,-0.0012
+train+validation,city_season,"Navi Mumbai, June-September",4663,1.1004,1.6356,0.8452,-0.0576
+train+validation,city_season,"Navi Mumbai, March-May",9624,0.5643,0.7659,0.9275,0.0111
+train+validation,city_season,"Navi Mumbai, October-February",16494,0.5614,0.757,0.913,0.0959
