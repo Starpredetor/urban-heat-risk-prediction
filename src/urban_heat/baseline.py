@@ -263,7 +263,7 @@ def write_report(path: Path, *, counts, params, search, metric_rows, importance,
         "- **Split by time (FR-6.3):** whole years, so all pixels of one composite are in the same set.",
         "", table([{"split": s, "years": f"{a}-{b}", "samples": counts[s]} for s, (a, b) in SPLITS.items()],
                   ["split", "years", "samples"], ["set", "years", "samples"]), "",
-        f"- **Model:** Random Forest regression in XGBoost's random-forest mode on the {device.upper()}: {N_TREES} independent "
+        f"- **Model:** Random Forest regression in XGBoost's random-forest mode on the {'CUDA GPU' if device == 'cuda' else 'CPU'}: {N_TREES} independent "
         f"trees averaged (one round, learning rate 1), {ROW_SAMPLE} of the samples per tree, at least {MIN_LEAF} samples "
         f"per leaf, random_state={SEED}. Hyper-parameters chosen by validation RMSE: max_depth={params['max_depth']}, "
         f"colsample_bynode={params['colsample_bynode']} (share of inputs tried at each split); the final model was "
