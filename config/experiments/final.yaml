@@ -1,0 +1,24 @@
+# Final HeatNet (plan: Exact recipe 3, stage 1). Settings are the plan's start values;
+# replace them with the Optuna winner from notebook 09 and then freeze this file.
+name: final
+track: B                       # A = past data only, B = + GFS forecast weather
+model: {variant: M4, channels: 48, dropout: 0.15}
+data:
+  cubes: /kaggle/input/uhi-cubes/cubes     # Phase 6 output, one <city>.npz per city
+  cities: null                 # null = all 8 in config/cities.yaml (Hyderabad is test-only)
+  train_years: [2003, 2019]
+  val_years: [2020, 2020]      # 2020 picks epochs/settings; 2021 is kept for blending and calibration
+train:
+  crop: 24
+  batch: 32
+  steps_per_epoch: 200
+  max_epochs: 80
+  huber_epochs: 10
+  lr: 1.0e-3
+  min_lr: 1.0e-5
+  warmup_steps: 500
+  weight_decay: 1.0e-4
+  clip: 1.0
+  ema: 0.999
+  patience: 10
+out: /kaggle/working/runs

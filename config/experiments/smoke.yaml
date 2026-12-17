@@ -1,0 +1,8 @@
+# Phase 8 speed test: 2 short epochs on made-up cubes of the real grid sizes.
+# python scripts/run_train.py --config config/experiments/smoke.yaml --synthetic
+name: smoke
+track: B
+model: {variant: M4, channels: 48, dropout: 0.15}
+data: {cubes: null, cities: null, train_years: [2003, 2019], val_years: [2020, 2020]}
+train: {steps_per_epoch: 50, max_epochs: 2, warmup_steps: 20}
+out: runs

@@ -1,0 +1,12 @@
+# Phases 9 and 10: N1 variants A-E and N2 variants M1-M5, 3 seeds each, scored on 2020-2021.
+# Pick the variant on the command line: --variant E   (A, B, C need Phase 6 filled cubes)
+name: ablation
+track: B
+model: {variant: E, channels: 48, dropout: 0.15}
+data:
+  cubes: /kaggle/input/uhi-cubes/cubes
+  cities: null
+  train_years: [2003, 2019]
+  val_years: [2020, 2021]
+train: {crop: 24, batch: 32, steps_per_epoch: 200, max_epochs: 80, patience: 10}
+out: /kaggle/working/runs

@@ -1,0 +1,74 @@
+{
+ "mumbai": {
+  "city": "mumbai",
+  "epsg": 32643,
+  "x0": 256000,
+  "y1": 2143000,
+  "width": 42,
+  "height": 63,
+  "cell": 1000
+ },
+ "navi_mumbai": {
+  "city": "navi_mumbai",
+  "epsg": 32643,
+  "x0": 276000,
+  "y1": 2134000,
+  "width": 29,
+  "height": 43,
+  "cell": 1000
+ },
+ "kochi": {
+  "city": "kochi",
+  "epsg": 32643,
+  "x0": 625000,
+  "y1": 1122000,
+  "width": 32,
+  "height": 39,
+  "cell": 1000
+ },
+ "chennai": {
+  "city": "chennai",
+  "epsg": 32644,
+  "x0": 396000,
+  "y1": 1474000,
+  "width": 42,
+  "height": 64,
+  "cell": 1000
+ },
+ "kolkata": {
+  "city": "kolkata",
+  "epsg": 32645,
+  "x0": 617000,
+  "y1": 2514000,
+  "width": 44,
+  "height": 41,
+  "cell": 1000
+ },
+ "delhi": {
+  "city": "delhi",
+  "epsg": 32643,
+  "x0": 669000,
+  "y1": 3207000,
+  "width": 71,
+  "height": 74,
+  "cell": 1000
+ },
+ "ahmedabad": {
+  "city": "ahmedabad",
+  "epsg": 32643,
+  "x0": 228000,
+  "y1": 2572000,
+  "width": 47,
+  "height": 46,
+  "cell": 1000
+ },
+ "pune": {
+  "city": "pune",
+  "epsg": 32643,
+  "x0": 356000,
+  "y1": 2070000,
+  "width": 51,
+  "height": 47,
+  "cell": 1000
+ }
+}

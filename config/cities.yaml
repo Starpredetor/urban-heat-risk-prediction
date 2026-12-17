@@ -1,0 +1,13 @@
+# One entry per city. Every later phase loops over this file.
+# coast_class: coastal | transitional | inland_control  (see docs/PROTOCOL.md, N2)
+# area_km2: plausible range for the municipal area, used only as a sanity check
+grid: {cell_m: 1000, buffer_m: 10000, block_m: 4000, inside_min_frac: 0.5}
+cities:
+  mumbai:      {name: Greater Mumbai, epsg: 32643, coast_class: coastal,        planned: false, monsoon: [6, 7, 8, 9],     climate: Am,  boundary: null, wards: mumbai_wards.geojson, ward_field: name, area_km2: [420, 480]}
+  navi_mumbai: {name: Navi Mumbai,    epsg: 32643, coast_class: coastal,        planned: true,  monsoon: [6, 7, 8, 9],     climate: Am,  boundary: null, wards: navi_mumbai_wards.geojson, ward_field: Name, area_km2: [95, 165]}
+  kochi:       {name: Kochi,          epsg: 32643, coast_class: coastal,        planned: false, monsoon: [6, 7, 8, 9, 10], climate: Am,  boundary: kochi_boundary.geojson, wards: kochi_wards.geojson, ward_field: Ward_Name, area_km2: [90, 100]}
+  chennai:     {name: Chennai,        epsg: 32644, coast_class: coastal,        planned: false, monsoon: [10, 11, 12],     climate: As,  boundary: null, wards: chennai_wards.geojson, ward_field: Ward_No, area_km2: [400, 450]}
+  kolkata:     {name: Kolkata,        epsg: 32645, coast_class: transitional,   planned: false, monsoon: [6, 7, 8, 9],     climate: Aw,  boundary: null, wards: kolkata_wards.geojson, ward_field: WARD, area_km2: [180, 210]}
+  delhi:       {name: Delhi,          epsg: 32643, coast_class: inland_control, planned: false, monsoon: [7, 8, 9],        climate: BSh, boundary: delhi_boundary.geojson, wards: delhi_wards.geojson, ward_field: Ward_Name, area_km2: [1450, 1520]}
+  ahmedabad:   {name: Ahmedabad,      epsg: 32643, coast_class: transitional,   planned: false, monsoon: [7, 8, 9],        climate: BSh, boundary: null, wards: ahmedabad_wards.geojson, ward_field: Name, area_km2: [430, 510]}
+  pune:        {name: Pune,           epsg: 32643, coast_class: transitional,   planned: false, monsoon: [6, 7, 8, 9],     climate: Aw,  boundary: null, wards: pune_wards.geojson, ward_field: Name1, area_km2: [480, 530]}
