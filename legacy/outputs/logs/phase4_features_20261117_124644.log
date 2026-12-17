@@ -1,0 +1,82 @@
+2026-11-17 12:46:44 INFO    phase4_features: log file: outputs\logs\phase4_features_20261117_124644.log
+2026-11-17 12:46:44 INFO    phase4_features: downloading SRTM elevation (once)
+2026-11-17 12:46:48 INFO    phase4_features:   Elevation: 1 to download, 0 already on disk, 1 threads
+2026-11-17 12:47:01 INFO    progress: Elevation download: 1/1 (100%), 0.08 per s, ~0 s left
+2026-11-17 12:47:01 INFO    phase4_features: done 1, skipped 0, missing 0, failed 0
+2026-11-17 12:47:05 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-17 12:47:05 INFO    phase4: major water bodies (>= 1.0 km2): 503.7 km2 of water in the grid
+2026-11-17 12:47:06 INFO    phase4: static layers written
+2026-11-17 12:47:06 INFO    progress: Landsat 2014: indices per scene: 2/17 (12%), 0.00 per s, ~nan s left
+2026-11-17 12:47:07 INFO    progress: Landsat 2014: indices per scene: 4/17 (24%), 6.97 per s, ~2 s left
+2026-11-17 12:47:07 INFO    progress: Landsat 2014: indices per scene: 6/17 (35%), 6.97 per s, ~2 s left
+2026-11-17 12:47:07 INFO    progress: Landsat 2014: indices per scene: 7/17 (41%), 6.97 per s, ~1 s left
+2026-11-17 12:47:07 INFO    progress: Landsat 2014: indices per scene: 9/17 (53%), 7.08 per s, ~1 s left
+2026-11-17 12:47:08 INFO    progress: Landsat 2014: indices per scene: 11/17 (65%), 7.08 per s, ~1 s left
+2026-11-17 12:47:08 INFO    progress: Landsat 2014: indices per scene: 12/17 (71%), 6.74 per s, ~1 s left
+2026-11-17 12:47:08 INFO    progress: Landsat 2014: indices per scene: 14/17 (82%), 6.74 per s, ~0 s left
+2026-11-17 12:47:08 INFO    progress: Landsat 2014: indices per scene: 16/17 (94%), 6.20 per s, ~0 s left
+2026-11-17 12:47:09 INFO    progress: Landsat 2014: indices per scene: 17/17 (100%), 6.20 per s, ~0 s left
+2026-11-17 12:47:09 INFO    phase4: Landsat 2014: median of 17 scenes on cuda in 0.4 s
+2026-11-17 12:47:10 INFO    progress: Landsat yearly features: 1/5 (20%), 0.27 per s, ~15 s left
+2026-11-17 12:47:10 INFO    progress: Landsat 2017: indices per scene: 2/17 (12%), 0.00 per s, ~nan s left
+2026-11-17 12:47:10 INFO    progress: Landsat 2017: indices per scene: 4/17 (24%), 7.60 per s, ~2 s left
+2026-11-17 12:47:10 INFO    progress: Landsat 2017: indices per scene: 6/17 (35%), 7.60 per s, ~1 s left
+2026-11-17 12:47:11 INFO    progress: Landsat 2017: indices per scene: 7/17 (41%), 7.60 per s, ~1 s left
+2026-11-17 12:47:11 INFO    progress: Landsat 2017: indices per scene: 9/17 (53%), 7.35 per s, ~1 s left
+2026-11-17 12:47:11 INFO    progress: Landsat 2017: indices per scene: 11/17 (65%), 7.35 per s, ~1 s left
+2026-11-17 12:47:11 INFO    progress: Landsat 2017: indices per scene: 12/17 (71%), 6.87 per s, ~1 s left
+2026-11-17 12:47:12 INFO    progress: Landsat 2017: indices per scene: 14/17 (82%), 6.87 per s, ~0 s left
+2026-11-17 12:47:12 INFO    progress: Landsat 2017: indices per scene: 16/17 (94%), 6.18 per s, ~0 s left
+2026-11-17 12:47:12 INFO    progress: Landsat 2017: indices per scene: 17/17 (100%), 6.18 per s, ~0 s left
+2026-11-17 12:47:12 INFO    phase4: Landsat 2017: median of 17 scenes on cuda in 0.2 s
+2026-11-17 12:47:13 INFO    progress: Landsat yearly features: 2/5 (40%), 0.28 per s, ~11 s left
+2026-11-17 12:47:13 INFO    progress: Landsat 2020: indices per scene: 2/18 (11%), 0.00 per s, ~nan s left
+2026-11-17 12:47:14 INFO    progress: Landsat 2020: indices per scene: 4/18 (22%), 7.32 per s, ~2 s left
+2026-11-17 12:47:14 INFO    progress: Landsat 2020: indices per scene: 6/18 (33%), 7.32 per s, ~2 s left
+2026-11-17 12:47:14 INFO    progress: Landsat 2020: indices per scene: 8/18 (44%), 7.29 per s, ~1 s left
+2026-11-17 12:47:14 INFO    progress: Landsat 2020: indices per scene: 9/18 (50%), 7.29 per s, ~1 s left
+2026-11-17 12:47:15 INFO    progress: Landsat 2020: indices per scene: 11/18 (61%), 7.29 per s, ~1 s left
+2026-11-17 12:47:15 INFO    progress: Landsat 2020: indices per scene: 13/18 (72%), 7.26 per s, ~1 s left
+2026-11-17 12:47:15 INFO    progress: Landsat 2020: indices per scene: 15/18 (83%), 7.26 per s, ~0 s left
+2026-11-17 12:47:16 INFO    progress: Landsat 2020: indices per scene: 17/18 (94%), 6.38 per s, ~0 s left
+2026-11-17 12:47:16 INFO    progress: Landsat 2020: indices per scene: 18/18 (100%), 6.38 per s, ~0 s left
+2026-11-17 12:47:16 INFO    phase4: Landsat 2020: median of 18 scenes on cuda in 0.4 s
+2026-11-17 12:47:17 INFO    progress: Landsat yearly features: 3/5 (60%), 0.27 per s, ~7 s left
+2026-11-17 12:47:17 INFO    progress: Landsat 2023: indices per scene: 3/27 (11%), 0.00 per s, ~nan s left
+2026-11-17 12:47:18 INFO    progress: Landsat 2023: indices per scene: 6/27 (22%), 7.44 per s, ~3 s left
+2026-11-17 12:47:18 INFO    progress: Landsat 2023: indices per scene: 9/27 (33%), 7.27 per s, ~2 s left
+2026-11-17 12:47:18 INFO    progress: Landsat 2023: indices per scene: 11/27 (41%), 7.27 per s, ~2 s left
+2026-11-17 12:47:19 INFO    progress: Landsat 2023: indices per scene: 14/27 (52%), 6.55 per s, ~2 s left
+2026-11-17 12:47:19 INFO    progress: Landsat 2023: indices per scene: 17/27 (63%), 6.39 per s, ~2 s left
+2026-11-17 12:47:20 INFO    progress: Landsat 2023: indices per scene: 19/27 (70%), 6.39 per s, ~1 s left
+2026-11-17 12:47:20 INFO    progress: Landsat 2023: indices per scene: 22/27 (81%), 6.68 per s, ~1 s left
+2026-11-17 12:47:21 INFO    progress: Landsat 2023: indices per scene: 25/27 (93%), 6.50 per s, ~0 s left
+2026-11-17 12:47:21 INFO    progress: Landsat 2023: indices per scene: 27/27 (100%), 6.50 per s, ~0 s left
+2026-11-17 12:47:21 INFO    phase4: Landsat 2023: median of 27 scenes on cuda in 0.5 s
+2026-11-17 12:47:22 INFO    progress: Landsat yearly features: 4/5 (80%), 0.23 per s, ~4 s left
+2026-11-17 12:47:22 INFO    progress: Landsat 2025: indices per scene: 3/29 (10%), 0.00 per s, ~nan s left
+2026-11-17 12:47:23 INFO    progress: Landsat 2025: indices per scene: 6/29 (21%), 7.26 per s, ~3 s left
+2026-11-17 12:47:23 INFO    progress: Landsat 2025: indices per scene: 9/29 (31%), 7.28 per s, ~3 s left
+2026-11-17 12:47:24 INFO    progress: Landsat 2025: indices per scene: 12/29 (41%), 6.74 per s, ~3 s left
+2026-11-17 12:47:24 INFO    progress: Landsat 2025: indices per scene: 15/29 (52%), 6.74 per s, ~2 s left
+2026-11-17 12:47:25 INFO    progress: Landsat 2025: indices per scene: 18/29 (62%), 6.46 per s, ~2 s left
+2026-11-17 12:47:25 INFO    progress: Landsat 2025: indices per scene: 21/29 (72%), 6.73 per s, ~1 s left
+2026-11-17 12:47:26 INFO    progress: Landsat 2025: indices per scene: 24/29 (83%), 6.83 per s, ~1 s left
+2026-11-17 12:47:26 INFO    progress: Landsat 2025: indices per scene: 27/29 (93%), 6.83 per s, ~0 s left
+2026-11-17 12:47:27 INFO    progress: Landsat 2025: indices per scene: 29/29 (100%), 6.16 per s, ~0 s left
+2026-11-17 12:47:27 INFO    phase4: Landsat 2025: median of 29 scenes on cuda in 0.6 s
+2026-11-17 12:47:28 INFO    progress: Landsat yearly features: 5/5 (100%), 0.21 per s, ~0 s left
+2026-11-17 12:47:28 INFO    progress: ERA5-Land 8-day features: 3/25 (12%), 5.44 per s, ~4 s left
+2026-11-17 12:47:29 INFO    progress: ERA5-Land 8-day features: 5/25 (20%), 5.44 per s, ~4 s left
+2026-11-17 12:47:29 INFO    progress: ERA5-Land 8-day features: 8/25 (32%), 5.37 per s, ~3 s left
+2026-11-17 12:47:30 INFO    progress: ERA5-Land 8-day features: 10/25 (40%), 5.45 per s, ~3 s left
+2026-11-17 12:47:30 INFO    progress: ERA5-Land 8-day features: 13/25 (52%), 5.49 per s, ~2 s left
+2026-11-17 12:47:31 INFO    progress: ERA5-Land 8-day features: 15/25 (60%), 5.33 per s, ~2 s left
+2026-11-17 12:47:31 INFO    progress: ERA5-Land 8-day features: 18/25 (72%), 5.10 per s, ~1 s left
+2026-11-17 12:47:31 INFO    progress: ERA5-Land 8-day features: 20/25 (80%), 5.10 per s, ~1 s left
+2026-11-17 12:47:32 INFO    progress: ERA5-Land 8-day features: 23/25 (92%), 5.23 per s, ~0 s left
+2026-11-17 12:47:33 INFO    progress: ERA5-Land 8-day features: 25/25 (100%), 5.02 per s, ~0 s left
+2026-11-17 12:47:33 INFO    phase4: ERA5-Land 8-day features written for 2001-2025
+2026-11-17 12:47:33 INFO    phase4: summary: data\processed\features\feature_summary.csv
+2026-11-17 12:47:33 INFO    phase4: Phase 4 finished in 32 s
+2026-11-17 12:47:33 INFO    phase4_features: data/processed/features: 38 files, 54.2 MB

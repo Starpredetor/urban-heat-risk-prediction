@@ -24,3 +24,11 @@ folium
 plotly
 jupyter
 pytest
+
+# New SRS (multi-city) additions
+pyyaml
+xarray
+zarr
+lightgbm            # Phase 7 baseline (optional import)
+shap                # Phase 13 (optional import)
+wandb               # experiment logging (optional)

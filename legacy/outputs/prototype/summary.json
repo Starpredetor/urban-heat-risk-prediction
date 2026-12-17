@@ -1,0 +1,25 @@
+{
+  "seed": 0,
+  "epochs_max": 40,
+  "device": "cuda",
+  "minutes": 2.5,
+  "windows": {
+    "train": 591,
+    "validation": 111,
+    "test": 141
+  },
+  "anomaly_sd_c": 1.8270002603530884,
+  "attention_wind": {
+    "onshore": -0.03159760250740159,
+    "offshore": -0.010777582745970878,
+    "difference": -0.020820019761430712,
+    "n_onshore": 70,
+    "n_offshore": 71
+  },
+  "epochs_run": {
+    "A_gap_filled": 19,
+    "C_gap_aware(M0)": 17,
+    "M3_gap_aware+coastal+attention": 14
+  },
+  "latest_composite": "2025-12-03"
+}

@@ -1,0 +1,50 @@
+2026-11-24 11:32:14 INFO    phase6_random_forest: log file: outputs\logs\phase6_random_forest_20261124_113214.log
+2026-11-24 11:32:23 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-24 11:32:23 INFO    phase6: Random Forest (XGBoost 3.4.1) trains on: CUDA
+2026-11-24 11:32:25 INFO    progress: Load MODIS LST: 115/1149 (10%), 62.55 per s, ~17 s left
+2026-11-24 11:32:27 INFO    progress: Load MODIS LST: 230/1149 (20%), 59.72 per s, ~15 s left
+2026-11-24 11:32:28 INFO    progress: Load MODIS LST: 345/1149 (30%), 61.38 per s, ~13 s left
+2026-11-24 11:32:30 INFO    progress: Load MODIS LST: 460/1149 (40%), 63.71 per s, ~11 s left
+2026-11-24 11:32:32 INFO    progress: Load MODIS LST: 575/1149 (50%), 63.83 per s, ~9 s left
+2026-11-24 11:32:34 INFO    progress: Load MODIS LST: 690/1149 (60%), 62.13 per s, ~7 s left
+2026-11-24 11:32:36 INFO    progress: Load MODIS LST: 805/1149 (70%), 58.29 per s, ~6 s left
+2026-11-24 11:32:38 INFO    progress: Load MODIS LST: 920/1149 (80%), 61.64 per s, ~4 s left
+2026-11-24 11:32:40 INFO    progress: Load MODIS LST: 1035/1149 (90%), 56.42 per s, ~2 s left
+2026-11-24 11:32:42 INFO    progress: Load MODIS LST: 1149/1149 (100%), 57.90 per s, ~0 s left
+2026-11-24 11:32:44 INFO    progress: Load ERA5-Land 8-day weather: 2/12 (17%), 0.93 per s, ~11 s left
+2026-11-24 11:32:45 INFO    progress: Load ERA5-Land 8-day weather: 3/12 (25%), 0.91 per s, ~10 s left
+2026-11-24 11:32:46 INFO    progress: Load ERA5-Land 8-day weather: 4/12 (33%), 0.90 per s, ~9 s left
+2026-11-24 11:32:47 INFO    progress: Load ERA5-Land 8-day weather: 5/12 (42%), 0.89 per s, ~8 s left
+2026-11-24 11:32:49 INFO    progress: Load ERA5-Land 8-day weather: 6/12 (50%), 0.87 per s, ~7 s left
+2026-11-24 11:32:50 INFO    progress: Load ERA5-Land 8-day weather: 8/12 (67%), 1.05 per s, ~4 s left
+2026-11-24 11:32:51 INFO    progress: Load ERA5-Land 8-day weather: 9/12 (75%), 1.02 per s, ~3 s left
+2026-11-24 11:32:52 INFO    progress: Load ERA5-Land 8-day weather: 10/12 (83%), 0.98 per s, ~2 s left
+2026-11-24 11:32:53 INFO    progress: Load ERA5-Land 8-day weather: 11/12 (92%), 0.98 per s, ~1 s left
+2026-11-24 11:32:54 INFO    progress: Load ERA5-Land 8-day weather: 12/12 (100%), 0.98 per s, ~0 s left
+2026-11-24 11:32:56 INFO    phase6: samples: {'train': 117438, 'validation': 56773, 'test': 55674} (inputs: ndvi, ndbi, ndwi, share_built_up, share_vegetation, share_water, share_other, air_temp_2m_c, dewpoint_2m_c, skin_temp_c, wind_speed_10m_ms, lst_prev_1, lst_prev_2, lst_prev_3, lst_last_valid, composites_since_last_valid)
+2026-11-24 11:32:56 INFO    phase6: train 2014-2019: 117438 samples from 258 composites
+2026-11-24 11:32:56 INFO    phase6: validation 2020-2022: 56773 samples from 126 composites
+2026-11-24 11:32:56 INFO    phase6: test 2023-2025: 55674 samples from 127 composites
+2026-11-24 11:34:00 INFO    phase6: max_depth=10 colsample_bynode=0.33: validation RMSE 2.014 C, MAE 1.427 C, R2 0.707 (64 s)
+2026-11-24 11:34:00 INFO    progress: Random Forest: validation search: 1/9 (11%), 0.02 per s, ~511 s left
+2026-11-24 11:35:02 INFO    phase6: max_depth=10 colsample_bynode=0.66: validation RMSE 2.023 C, MAE 1.431 C, R2 0.705 (62 s)
+2026-11-24 11:35:02 INFO    progress: Random Forest: validation search: 2/9 (22%), 0.02 per s, ~438 s left
+2026-11-24 11:35:11 INFO    phase6: max_depth=10 colsample_bynode=1.0: validation RMSE 2.063 C, MAE 1.459 C, R2 0.693 (9 s)
+2026-11-24 11:35:11 INFO    progress: Random Forest: validation search: 3/9 (33%), 0.03 per s, ~228 s left
+2026-11-24 11:41:56 INFO    phase6: max_depth=14 colsample_bynode=0.33: validation RMSE 1.985 C, MAE 1.395 C, R2 0.716 (405 s)
+2026-11-24 11:41:56 INFO    progress: Random Forest: validation search: 4/9 (44%), 0.01 per s, ~915 s left
+2026-11-24 11:48:07 INFO    phase6: max_depth=14 colsample_bynode=0.66: validation RMSE 2.009 C, MAE 1.412 C, R2 0.709 (371 s)
+2026-11-24 11:48:07 INFO    progress: Random Forest: validation search: 5/9 (56%), 0.00 per s, ~1003 s left
+2026-11-24 11:48:52 INFO    phase6: max_depth=14 colsample_bynode=1.0: validation RMSE 2.086 C, MAE 1.458 C, R2 0.686 (46 s)
+2026-11-24 11:48:52 INFO    progress: Random Forest: validation search: 6/9 (67%), 0.01 per s, ~543 s left
+2026-11-24 12:05:55 INFO    phase6: max_depth=18 colsample_bynode=0.33: validation RMSE 1.983 C, MAE 1.390 C, R2 0.716 (1022 s)
+2026-11-24 12:05:55 INFO    progress: Random Forest: validation search: 7/9 (78%), 0.00 per s, ~912 s left
+2026-11-24 12:22:13 INFO    phase6: max_depth=18 colsample_bynode=0.66: validation RMSE 2.010 C, MAE 1.410 C, R2 0.709 (978 s)
+2026-11-24 12:22:13 INFO    progress: Random Forest: validation search: 8/9 (89%), 0.00 per s, ~622 s left
+2026-11-24 12:24:18 INFO    phase6: max_depth=18 colsample_bynode=1.0: validation RMSE 2.090 C, MAE 1.461 C, R2 0.685 (125 s)
+2026-11-24 12:24:18 INFO    progress: Random Forest: validation search: 9/9 (100%), 0.00 per s, ~0 s left
+2026-11-24 12:24:18 INFO    phase6: chosen by validation RMSE: {'max_depth': 18, 'colsample_bynode': 0.33}
+2026-11-24 12:50:06 INFO    phase6: final model fitted on 174211 samples in 1548 s
+2026-11-24 12:50:09 INFO    phase6: TEST 2023-2025: MAE 1.466 C, RMSE 1.964 C, R2 0.695 (n=55674)
+2026-11-24 12:50:19 INFO    phase6: model saved: models/random_forest/random_forest.ubj (165.9 MB)
+2026-11-24 12:50:19 INFO    phase6: report: outputs\evaluation\random_forest_report.md; Phase 6 finished in 4683 s

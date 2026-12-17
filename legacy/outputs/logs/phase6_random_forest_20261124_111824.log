@@ -1,0 +1,35 @@
+2026-11-24 11:18:24 INFO    phase6_random_forest: log file: outputs\logs\phase6_random_forest_20261124_111824.log
+2026-11-24 11:18:38 INFO    progress: Load MODIS LST: 115/1149 (10%), 27.56 per s, ~38 s left
+2026-11-24 11:18:42 INFO    progress: Load MODIS LST: 230/1149 (20%), 30.33 per s, ~30 s left
+2026-11-24 11:18:46 INFO    progress: Load MODIS LST: 345/1149 (30%), 29.59 per s, ~27 s left
+2026-11-24 11:18:50 INFO    progress: Load MODIS LST: 460/1149 (40%), 29.43 per s, ~23 s left
+2026-11-24 11:18:54 INFO    progress: Load MODIS LST: 575/1149 (50%), 25.90 per s, ~22 s left
+2026-11-24 11:18:58 INFO    progress: Load MODIS LST: 690/1149 (60%), 30.49 per s, ~15 s left
+2026-11-24 11:19:02 INFO    progress: Load MODIS LST: 805/1149 (70%), 30.41 per s, ~11 s left
+2026-11-24 11:19:05 INFO    progress: Load MODIS LST: 920/1149 (80%), 32.58 per s, ~7 s left
+2026-11-24 11:19:09 INFO    progress: Load MODIS LST: 1035/1149 (90%), 30.48 per s, ~4 s left
+2026-11-24 11:19:12 INFO    progress: Load MODIS LST: 1149/1149 (100%), 31.99 per s, ~0 s left
+2026-11-24 11:19:15 INFO    progress: Load ERA5-Land 8-day weather: 2/12 (17%), 0.84 per s, ~12 s left
+2026-11-24 11:19:16 INFO    progress: Load ERA5-Land 8-day weather: 3/12 (25%), 0.84 per s, ~11 s left
+2026-11-24 11:19:17 INFO    progress: Load ERA5-Land 8-day weather: 4/12 (33%), 0.93 per s, ~9 s left
+2026-11-24 11:19:19 INFO    progress: Load ERA5-Land 8-day weather: 5/12 (42%), 0.79 per s, ~9 s left
+2026-11-24 11:19:20 INFO    progress: Load ERA5-Land 8-day weather: 6/12 (50%), 0.74 per s, ~8 s left
+2026-11-24 11:19:22 INFO    progress: Load ERA5-Land 8-day weather: 8/12 (67%), 0.80 per s, ~5 s left
+2026-11-24 11:19:23 INFO    progress: Load ERA5-Land 8-day weather: 9/12 (75%), 0.82 per s, ~4 s left
+2026-11-24 11:19:24 INFO    progress: Load ERA5-Land 8-day weather: 10/12 (83%), 0.97 per s, ~2 s left
+2026-11-24 11:19:25 INFO    progress: Load ERA5-Land 8-day weather: 11/12 (92%), 0.93 per s, ~1 s left
+2026-11-24 11:19:26 INFO    progress: Load ERA5-Land 8-day weather: 12/12 (100%), 0.93 per s, ~0 s left
+2026-11-24 11:19:28 INFO    phase6: samples: {'train': 117438, 'validation': 56773, 'test': 55674} (inputs: ndvi, ndbi, ndwi, share_built_up, share_vegetation, share_water, share_other, air_temp_2m_c, dewpoint_2m_c, skin_temp_c, wind_speed_10m_ms, lst_prev_1, lst_prev_2, lst_prev_3, lst_last_valid, composites_since_last_valid)
+2026-11-24 11:19:28 INFO    phase6: train 2014-2019: 117438 samples from 258 composites
+2026-11-24 11:19:28 INFO    phase6: validation 2020-2022: 56773 samples from 126 composites
+2026-11-24 11:19:28 INFO    phase6: test 2023-2025: 55674 samples from 127 composites
+2026-11-24 11:19:56 INFO    phase6: min_samples_leaf=5 max_features=0.33: validation RMSE 1.997 C, MAE 1.395 C, R2 0.712
+2026-11-24 11:19:56 INFO    progress: Random Forest: validation search: 1/9 (11%), 0.04 per s, ~226 s left
+2026-11-24 11:20:47 INFO    phase6: min_samples_leaf=5 max_features=0.66: validation RMSE 2.013 C, MAE 1.407 C, R2 0.708
+2026-11-24 11:20:47 INFO    progress: Random Forest: validation search: 2/9 (22%), 0.02 per s, ~289 s left
+2026-11-24 11:22:03 INFO    phase6: min_samples_leaf=5 max_features=1.0: validation RMSE 2.056 C, MAE 1.438 C, R2 0.695
+2026-11-24 11:22:03 INFO    progress: Random Forest: validation search: 3/9 (33%), 0.02 per s, ~343 s left
+2026-11-24 11:22:23 INFO    phase6: min_samples_leaf=20 max_features=0.33: validation RMSE 1.998 C, MAE 1.400 C, R2 0.712
+2026-11-24 11:22:23 INFO    progress: Random Forest: validation search: 4/9 (44%), 0.02 per s, ~213 s left
+2026-11-24 11:23:00 INFO    phase6: min_samples_leaf=20 max_features=0.66: validation RMSE 2.012 C, MAE 1.411 C, R2 0.708
+2026-11-24 11:23:00 INFO    progress: Random Forest: validation search: 5/9 (56%), 0.02 per s, ~162 s left

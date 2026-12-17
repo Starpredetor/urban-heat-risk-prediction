@@ -1,0 +1,22 @@
+2026-11-17 12:47:58 INFO    phase4_notebook: log file: outputs\logs\phase4_notebook_20261117_124758.log
+2026-11-17 12:48:00 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-17 12:48:01 INFO    phase4: major water bodies (>= 1.0 km2): 503.7 km2 of water in the grid
+2026-11-17 12:48:02 INFO    phase4: static layers written
+2026-11-17 12:48:02 INFO    progress: Landsat yearly features: 1/5 (20%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: Landsat yearly features: 2/5 (40%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: Landsat yearly features: 3/5 (60%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: Landsat yearly features: 4/5 (80%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: Landsat yearly features: 5/5 (100%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 3/25 (12%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 5/25 (20%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 8/25 (32%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 10/25 (40%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 13/25 (52%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 15/25 (60%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 18/25 (72%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 20/25 (80%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 23/25 (92%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    progress: ERA5-Land 8-day features: 25/25 (100%), 0.00 per s, ~nan s left
+2026-11-17 12:48:02 INFO    phase4: ERA5-Land 8-day features written for 2001-2025
+2026-11-17 12:48:02 INFO    phase4: summary: data\processed\features\feature_summary.csv
+2026-11-17 12:48:02 INFO    phase4: Phase 4 finished in 4 s

@@ -1,0 +1,43 @@
+2026-11-28 12:18:32 INFO    phase7_training_notebook: log file: outputs\logs\phase7_training_notebook_20261128_121832.log
+2026-11-28 12:18:39 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-28 12:18:53 INFO    phase7: ConvLSTM: 122467 parameters, 853 train / 134 validation windows, device cuda
+2026-11-28 12:18:59 INFO    phase7: epoch 1: train RMSE 2.667 C, validation RMSE 2.361 C
+2026-11-28 12:19:04 INFO    phase7: epoch 2: train RMSE 2.183 C, validation RMSE 2.208 C
+2026-11-28 12:19:08 INFO    phase7: epoch 3: train RMSE 2.138 C, validation RMSE 2.254 C
+2026-11-28 12:19:13 INFO    phase7: epoch 4: train RMSE 2.075 C, validation RMSE 2.217 C
+2026-11-28 12:19:17 INFO    phase7: epoch 5: train RMSE 2.034 C, validation RMSE 2.363 C
+2026-11-28 12:19:21 INFO    phase7: epoch 6: train RMSE 2.034 C, validation RMSE 2.146 C
+2026-11-28 12:19:26 INFO    phase7: epoch 7: train RMSE 1.991 C, validation RMSE 2.196 C
+2026-11-28 12:19:30 INFO    phase7: epoch 8: train RMSE 1.990 C, validation RMSE 2.219 C
+2026-11-28 12:19:34 INFO    phase7: epoch 9: train RMSE 1.948 C, validation RMSE 2.135 C
+2026-11-28 12:19:39 INFO    phase7: epoch 10: train RMSE 1.933 C, validation RMSE 2.144 C
+2026-11-28 12:19:39 INFO    progress: ConvLSTM training: 10/100 (10%), 0.23 per s, ~393 s left
+2026-11-28 12:19:43 INFO    phase7: epoch 11: train RMSE 1.915 C, validation RMSE 2.130 C
+2026-11-28 12:19:47 INFO    phase7: epoch 12: train RMSE 1.899 C, validation RMSE 2.193 C
+2026-11-28 12:19:51 INFO    phase7: epoch 13: train RMSE 1.890 C, validation RMSE 2.148 C
+2026-11-28 12:19:56 INFO    phase7: epoch 14: train RMSE 1.833 C, validation RMSE 2.129 C
+2026-11-28 12:20:00 INFO    phase7: epoch 15: train RMSE 1.852 C, validation RMSE 2.242 C
+2026-11-28 12:20:04 INFO    phase7: epoch 16: train RMSE 1.827 C, validation RMSE 2.102 C
+2026-11-28 12:20:09 INFO    phase7: epoch 17: train RMSE 1.801 C, validation RMSE 2.119 C
+2026-11-28 12:20:14 INFO    phase7: epoch 18: train RMSE 1.784 C, validation RMSE 2.095 C
+2026-11-28 12:20:20 INFO    phase7: epoch 19: train RMSE 1.795 C, validation RMSE 2.151 C
+2026-11-28 12:20:25 INFO    phase7: epoch 20: train RMSE 1.776 C, validation RMSE 2.128 C
+2026-11-28 12:20:25 INFO    progress: ConvLSTM training: 20/100 (20%), 0.20 per s, ~410 s left
+2026-11-28 12:20:31 INFO    phase7: epoch 21: train RMSE 1.753 C, validation RMSE 2.092 C
+2026-11-28 12:20:36 INFO    phase7: epoch 22: train RMSE 1.744 C, validation RMSE 2.072 C
+2026-11-28 12:20:41 INFO    phase7: epoch 23: train RMSE 1.720 C, validation RMSE 2.120 C
+2026-11-28 12:20:46 INFO    phase7: epoch 24: train RMSE 1.666 C, validation RMSE 2.172 C
+2026-11-28 12:20:51 INFO    phase7: epoch 25: train RMSE 1.652 C, validation RMSE 2.166 C
+2026-11-28 12:20:56 INFO    phase7: epoch 26: train RMSE 1.629 C, validation RMSE 2.167 C
+2026-11-28 12:21:01 INFO    phase7: epoch 27: train RMSE 1.613 C, validation RMSE 2.225 C
+2026-11-28 12:21:06 INFO    phase7: epoch 28: train RMSE 1.576 C, validation RMSE 2.208 C
+2026-11-28 12:21:11 INFO    phase7: epoch 29: train RMSE 1.574 C, validation RMSE 2.190 C
+2026-11-28 12:21:16 INFO    phase7: epoch 30: train RMSE 1.551 C, validation RMSE 2.176 C
+2026-11-28 12:21:21 INFO    phase7: epoch 31: train RMSE 1.564 C, validation RMSE 2.238 C
+2026-11-28 12:21:21 INFO    progress: ConvLSTM training: 31/100 (31%), 0.20 per s, ~347 s left
+2026-11-28 12:21:26 INFO    phase7: epoch 32: train RMSE 1.522 C, validation RMSE 2.266 C
+2026-11-28 12:21:32 INFO    phase7: epoch 33: train RMSE 1.500 C, validation RMSE 2.183 C
+2026-11-28 12:21:37 INFO    phase7: epoch 34: train RMSE 1.466 C, validation RMSE 2.208 C
+2026-11-28 12:21:37 INFO    phase7: early stop: no validation improvement for 12 epochs
+2026-11-28 12:21:37 INFO    phase7: best validation RMSE 2.072 C
+2026-11-28 12:21:37 INFO    phase7: model saved: models\convlstm\convlstm.pt

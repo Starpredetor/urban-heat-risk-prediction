@@ -1,0 +1,27 @@
+2026-11-17 12:57:45 INFO    phase5_notebook: log file: outputs\logs\phase5_notebook_20261117_125745.log
+2026-11-17 12:57:45 INFO    phase5: Phase 5 runs on the CPU: the MODIS stack is small (47 x 34 cells per composite)
+2026-11-17 12:57:46 INFO    progress: Load MODIS LST: 115/1149 (10%), 0.00 per s, ~nan s left
+2026-11-17 12:57:46 INFO    progress: Load MODIS LST: 230/1149 (20%), 291.80 per s, ~3 s left
+2026-11-17 12:57:46 INFO    progress: Load MODIS LST: 345/1149 (30%), 292.75 per s, ~3 s left
+2026-11-17 12:57:47 INFO    progress: Load MODIS LST: 460/1149 (40%), 290.46 per s, ~2 s left
+2026-11-17 12:57:47 INFO    progress: Load MODIS LST: 575/1149 (50%), 290.46 per s, ~2 s left
+2026-11-17 12:57:48 INFO    progress: Load MODIS LST: 690/1149 (60%), 289.92 per s, ~2 s left
+2026-11-17 12:57:48 INFO    progress: Load MODIS LST: 805/1149 (70%), 290.47 per s, ~1 s left
+2026-11-17 12:57:48 INFO    progress: Load MODIS LST: 920/1149 (80%), 294.21 per s, ~1 s left
+2026-11-17 12:57:49 INFO    progress: Load MODIS LST: 1035/1149 (90%), 294.21 per s, ~0 s left
+2026-11-17 12:57:49 INFO    progress: Load MODIS LST: 1149/1149 (100%), 292.74 per s, ~0 s left
+2026-11-17 12:57:49 INFO    phase5: MODIS: 1149 composites loaded (2001-01-01 to 2025-12-27)
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 3/25 (12%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 5/25 (20%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 8/25 (32%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 10/25 (40%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 13/25 (52%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 15/25 (60%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 18/25 (72%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 20/25 (80%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 23/25 (92%), 0.00 per s, ~nan s left
+2026-11-17 12:57:49 INFO    progress: MODIS March-May maps: 25/25 (100%), 0.00 per s, ~nan s left
+2026-11-17 12:57:51 INFO    phase5: historical maps written to outputs\historical_maps
+2026-11-17 12:57:51 INFO    phase5: mumbai: 42 persistent hotspot cells of 470
+2026-11-17 12:57:51 INFO    phase5: navi_mumbai: 9 persistent hotspot cells of 103
+2026-11-17 12:57:52 INFO    phase5: Phase 5 finished in 7 s; tables in data\processed\analysis

@@ -1,0 +1,23 @@
+2026-11-28 12:15:55 INFO    phase7_sequences_notebook: log file: outputs\logs\phase7_sequences_notebook_20261128_121555.log
+2026-11-28 12:16:00 INFO    progress: Load MODIS LST (full calendar): 115/1150 (10%), 30.49 per s, ~34 s left
+2026-11-28 12:16:03 INFO    progress: Load MODIS LST (full calendar): 230/1150 (20%), 32.95 per s, ~28 s left
+2026-11-28 12:16:07 INFO    progress: Load MODIS LST (full calendar): 346/1150 (30%), 34.10 per s, ~24 s left
+2026-11-28 12:16:10 INFO    progress: Load MODIS LST (full calendar): 460/1150 (40%), 32.85 per s, ~21 s left
+2026-11-28 12:16:13 INFO    progress: Load MODIS LST (full calendar): 575/1150 (50%), 37.44 per s, ~15 s left
+2026-11-28 12:16:17 INFO    progress: Load MODIS LST (full calendar): 690/1150 (60%), 29.36 per s, ~16 s left
+2026-11-28 12:16:21 INFO    progress: Load MODIS LST (full calendar): 805/1150 (70%), 30.67 per s, ~11 s left
+2026-11-28 12:16:24 INFO    progress: Load MODIS LST (full calendar): 920/1150 (80%), 31.01 per s, ~7 s left
+2026-11-28 12:16:28 INFO    progress: Load MODIS LST (full calendar): 1035/1150 (90%), 35.85 per s, ~3 s left
+2026-11-28 12:16:31 INFO    progress: Load MODIS LST (full calendar): 1150/1150 (100%), 38.42 per s, ~0 s left
+2026-11-28 12:16:32 INFO    progress: Load ERA5-Land 8-day: 3/25 (12%), 1.68 per s, ~13 s left
+2026-11-28 12:16:34 INFO    progress: Load ERA5-Land 8-day: 5/25 (20%), 1.66 per s, ~12 s left
+2026-11-28 12:16:35 INFO    progress: Load ERA5-Land 8-day: 8/25 (32%), 1.68 per s, ~10 s left
+2026-11-28 12:16:37 INFO    progress: Load ERA5-Land 8-day: 10/25 (40%), 1.68 per s, ~9 s left
+2026-11-28 12:16:38 INFO    progress: Load ERA5-Land 8-day: 13/25 (52%), 1.72 per s, ~7 s left
+2026-11-28 12:16:39 INFO    progress: Load ERA5-Land 8-day: 15/25 (60%), 1.72 per s, ~6 s left
+2026-11-28 12:16:41 INFO    progress: Load ERA5-Land 8-day: 18/25 (72%), 1.67 per s, ~4 s left
+2026-11-28 12:16:42 INFO    progress: Load ERA5-Land 8-day: 20/25 (80%), 1.69 per s, ~3 s left
+2026-11-28 12:16:44 INFO    progress: Load ERA5-Land 8-day: 23/25 (92%), 1.74 per s, ~1 s left
+2026-11-28 12:16:45 INFO    progress: Load ERA5-Land 8-day: 25/25 (100%), 1.74 per s, ~0 s left
+2026-11-28 12:16:45 INFO    phase7: calendar 2001-01-01 to 2025-12-27: 1150 composites (1 without a file, treated as all-missing)
+2026-11-28 12:16:48 INFO    phase7: sequences: x (1150, 10, 47, 34) (lst, lst_valid, share_vegetation, share_built_up, air_temp_2m_c, dewpoint_2m_c, skin_temp_c, wind_speed_10m_ms, season_sin, season_cos), windows per split {'train': 853, 'validation': 134, 'test': 134} -> data\sequences\sequences.npz

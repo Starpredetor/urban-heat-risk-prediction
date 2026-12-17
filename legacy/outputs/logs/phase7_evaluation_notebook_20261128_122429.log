@@ -1,0 +1,9 @@
+2026-11-28 12:24:29 INFO    phase7_evaluation_notebook: log file: outputs\logs\phase7_evaluation_notebook_20261128_122429.log
+2026-11-28 12:24:34 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-28 12:24:38 INFO    phase7: horizon 1 ConvLSTM      MAE 1.520 C, RMSE 2.084 C, R2 0.648, mean error +0.698 C (n=54554)
+2026-11-28 12:24:38 INFO    phase7: horizon 1 persistence   MAE 1.624 C, RMSE 2.368 C, R2 0.546, mean error +0.012 C (n=54554)
+2026-11-28 12:24:38 INFO    phase7: horizon 1 Random Forest MAE 1.460 C, RMSE 1.961 C, R2 0.688, mean error +0.725 C (n=54554)
+2026-11-28 12:24:38 INFO    phase7: horizon 2 ConvLSTM      MAE 1.675 C, RMSE 2.272 C, R2 0.590, mean error +0.651 C (n=54497)
+2026-11-28 12:24:38 INFO    phase7: horizon 2 persistence   MAE 2.012 C, RMSE 2.781 C, R2 0.386, mean error -0.078 C (n=54497)
+2026-11-28 12:24:38 INFO    phase7: horizon 3 ConvLSTM      MAE 1.788 C, RMSE 2.389 C, R2 0.554, mean error +0.837 C (n=54295)
+2026-11-28 12:24:38 INFO    phase7: horizon 3 persistence   MAE 2.314 C, RMSE 3.126 C, R2 0.236, mean error -0.180 C (n=54295)

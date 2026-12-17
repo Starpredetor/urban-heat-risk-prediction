@@ -1,0 +1,13 @@
+2026-11-17 12:21:36 INFO    phase3_notebook: log file: outputs\logs\phase3_notebook_20261117_122136.log
+2026-11-17 12:21:40 INFO    device: using CUDA - NVIDIA GeForce RTX 4060 Laptop GPU, 8.6 GB, 24 SMs, compute 8.9 (torch 2.13.0+cu126, CUDA 12.6)
+2026-11-17 12:24:42 INFO    phase3: city cells: 1 km Mumbai 470, Navi Mumbai 103 | 30 m Mumbai 528030, Navi Mumbai 116669
+2026-11-17 12:24:42 INFO    phase3: MODIS: 1150 composites, CPU (8 threads; the 1 km grid is too small to gain from the GPU)
+2026-11-17 12:24:46 INFO    phase3: MODIS mumbai: mean valid fraction 0.74 over 1149 composites
+2026-11-17 12:24:46 INFO    phase3: MODIS navi_mumbai: mean valid fraction 0.72 over 1149 composites
+2026-11-17 12:24:46 INFO    phase3: MODIS: done in 4 s; absent in archive: ['2001-06-18']; summary data\processed\modis_valid_fraction.csv
+2026-11-17 12:24:46 INFO    phase3: Landsat: 108 scenes, arithmetic on CUDA, 4 I/O threads
+2026-11-17 12:24:49 INFO    phase3: Landsat: done in 2 s (108 scenes)
+2026-11-17 12:24:49 INFO    phase3: WorldCover: 2 maps at 30 m (mode of 3x3 10 m pixels, CPU)
+2026-11-17 12:24:49 INFO    phase3: ERA5-Land: 10/15 native cells are land; 99 city cells take the nearest land cell
+2026-11-17 12:24:49 INFO    phase3: ERA5-Land: 0 files written (K -> C for temperatures, CPU)
+2026-11-17 12:24:49 INFO    phase3: Phase 3 finished in 193 s

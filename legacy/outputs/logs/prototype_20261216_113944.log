@@ -1,0 +1,56 @@
+2026-12-16 11:39:44 INFO    prototype: log file: outputs\logs\prototype_20261216_113944.log
+2026-12-16 11:39:45 INFO    prototype: loading local data (no downloads)
+2026-12-16 11:40:04 INFO    prototype: windows {'train': 591, 'validation': 111, 'test': 141}
+2026-12-16 11:40:04 INFO    prototype: training A_gap_filled on cuda
+2026-12-16 11:40:11 INFO    prototype: A_gap_filled epoch 0 loss 0.5779 val_skill 0.015
+2026-12-16 11:40:14 INFO    prototype: A_gap_filled epoch 1 loss 0.5641 val_skill 0.007
+2026-12-16 11:40:17 INFO    prototype: A_gap_filled epoch 2 loss 0.5628 val_skill -0.007
+2026-12-16 11:40:20 INFO    prototype: A_gap_filled epoch 3 loss 0.5600 val_skill -0.002
+2026-12-16 11:40:23 INFO    prototype: A_gap_filled epoch 4 loss 0.5598 val_skill 0.010
+2026-12-16 11:40:26 INFO    prototype: A_gap_filled epoch 5 loss 0.5555 val_skill 0.017
+2026-12-16 11:40:30 INFO    prototype: A_gap_filled epoch 6 loss 0.5537 val_skill 0.016
+2026-12-16 11:40:33 INFO    prototype: A_gap_filled epoch 7 loss 0.5516 val_skill 0.006
+2026-12-16 11:40:36 INFO    prototype: A_gap_filled epoch 8 loss 0.5489 val_skill 0.018
+2026-12-16 11:40:39 INFO    prototype: A_gap_filled epoch 9 loss 0.5433 val_skill -0.004
+2026-12-16 11:40:43 INFO    prototype: A_gap_filled epoch 10 loss 0.5447 val_skill 0.019
+2026-12-16 11:40:47 INFO    prototype: A_gap_filled epoch 11 loss 0.5403 val_skill 0.008
+2026-12-16 11:40:50 INFO    prototype: A_gap_filled epoch 12 loss 0.5380 val_skill 0.011
+2026-12-16 11:40:56 INFO    prototype: A_gap_filled epoch 13 loss 0.5387 val_skill 0.002
+2026-12-16 11:40:59 INFO    prototype: A_gap_filled epoch 14 loss 0.5337 val_skill 0.006
+2026-12-16 11:41:04 INFO    prototype: A_gap_filled epoch 15 loss 0.5342 val_skill 0.006
+2026-12-16 11:41:08 INFO    prototype: A_gap_filled epoch 16 loss 0.5259 val_skill 0.002
+2026-12-16 11:41:13 INFO    prototype: A_gap_filled epoch 17 loss 0.5220 val_skill -0.008
+2026-12-16 11:41:18 INFO    prototype: A_gap_filled epoch 18 loss 0.5200 val_skill -0.004
+2026-12-16 11:41:18 INFO    prototype: training C_gap_aware(M0) on cuda
+2026-12-16 11:41:21 INFO    prototype: C_gap_aware(M0) epoch 0 loss 0.3117 val_skill -0.008
+2026-12-16 11:41:24 INFO    prototype: C_gap_aware(M0) epoch 1 loss 0.3045 val_skill -0.013
+2026-12-16 11:41:27 INFO    prototype: C_gap_aware(M0) epoch 2 loss 0.3052 val_skill -0.001
+2026-12-16 11:41:32 INFO    prototype: C_gap_aware(M0) epoch 3 loss 0.3020 val_skill -0.014
+2026-12-16 11:41:36 INFO    prototype: C_gap_aware(M0) epoch 4 loss 0.3031 val_skill -0.022
+2026-12-16 11:41:38 INFO    prototype: C_gap_aware(M0) epoch 5 loss 0.2996 val_skill 0.003
+2026-12-16 11:41:41 INFO    prototype: C_gap_aware(M0) epoch 6 loss 0.2983 val_skill 0.003
+2026-12-16 11:41:42 INFO    prototype: C_gap_aware(M0) epoch 7 loss 0.2983 val_skill -0.009
+2026-12-16 11:41:44 INFO    prototype: C_gap_aware(M0) epoch 8 loss 0.2985 val_skill 0.012
+2026-12-16 11:41:45 INFO    prototype: C_gap_aware(M0) epoch 9 loss 0.2973 val_skill -0.001
+2026-12-16 11:41:46 INFO    prototype: C_gap_aware(M0) epoch 10 loss 0.2959 val_skill 0.004
+2026-12-16 11:41:47 INFO    prototype: C_gap_aware(M0) epoch 11 loss 0.2935 val_skill 0.009
+2026-12-16 11:41:49 INFO    prototype: C_gap_aware(M0) epoch 12 loss 0.2923 val_skill 0.007
+2026-12-16 11:41:50 INFO    prototype: C_gap_aware(M0) epoch 13 loss 0.2915 val_skill -0.006
+2026-12-16 11:41:51 INFO    prototype: C_gap_aware(M0) epoch 14 loss 0.2903 val_skill -0.007
+2026-12-16 11:41:52 INFO    prototype: C_gap_aware(M0) epoch 15 loss 0.2863 val_skill 0.006
+2026-12-16 11:41:54 INFO    prototype: C_gap_aware(M0) epoch 16 loss 0.2854 val_skill -0.009
+2026-12-16 11:41:54 INFO    prototype: training M3_gap_aware+coastal+attention on cuda
+2026-12-16 11:41:55 INFO    prototype: M3_gap_aware+coastal+attention epoch 0 loss 0.3095 val_skill -0.000
+2026-12-16 11:41:57 INFO    prototype: M3_gap_aware+coastal+attention epoch 1 loss 0.3045 val_skill -0.013
+2026-12-16 11:41:58 INFO    prototype: M3_gap_aware+coastal+attention epoch 2 loss 0.3049 val_skill -0.007
+2026-12-16 11:41:59 INFO    prototype: M3_gap_aware+coastal+attention epoch 3 loss 0.3011 val_skill -0.018
+2026-12-16 11:42:01 INFO    prototype: M3_gap_aware+coastal+attention epoch 4 loss 0.3021 val_skill -0.014
+2026-12-16 11:42:02 INFO    prototype: M3_gap_aware+coastal+attention epoch 5 loss 0.2991 val_skill 0.001
+2026-12-16 11:42:03 INFO    prototype: M3_gap_aware+coastal+attention epoch 6 loss 0.2966 val_skill -0.009
+2026-12-16 11:42:05 INFO    prototype: M3_gap_aware+coastal+attention epoch 7 loss 0.2969 val_skill -0.023
+2026-12-16 11:42:06 INFO    prototype: M3_gap_aware+coastal+attention epoch 8 loss 0.2963 val_skill -0.002
+2026-12-16 11:42:07 INFO    prototype: M3_gap_aware+coastal+attention epoch 9 loss 0.2963 val_skill -0.017
+2026-12-16 11:42:08 INFO    prototype: M3_gap_aware+coastal+attention epoch 10 loss 0.2941 val_skill -0.008
+2026-12-16 11:42:10 INFO    prototype: M3_gap_aware+coastal+attention epoch 11 loss 0.2931 val_skill -0.009
+2026-12-16 11:42:11 INFO    prototype: M3_gap_aware+coastal+attention epoch 12 loss 0.2907 val_skill -0.016
+2026-12-16 11:42:13 INFO    prototype: M3_gap_aware+coastal+attention epoch 13 loss 0.2920 val_skill -0.027

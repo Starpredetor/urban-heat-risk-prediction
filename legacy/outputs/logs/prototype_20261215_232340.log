@@ -1,0 +1,9 @@
+2026-12-15 23:23:40 INFO    prototype: log file: outputs\logs\prototype_20261215_232340.log
+2026-12-15 23:23:42 INFO    prototype: loading local data (no downloads)
+2026-12-15 23:23:58 INFO    prototype: windows {'train': 591, 'validation': 111, 'test': 141}
+2026-12-15 23:23:58 INFO    prototype: training A_interpolated on cuda
+2026-12-15 23:24:13 INFO    prototype: A_interpolated epoch 0 loss 0.5767 val_skill 0.030
+2026-12-15 23:24:13 INFO    prototype: training C_gap_aware(M0) on cuda
+2026-12-15 23:24:19 INFO    prototype: C_gap_aware(M0) epoch 0 loss 0.3107 val_skill -0.003
+2026-12-15 23:24:19 INFO    prototype: training M3_gap_aware+coastal+attention on cuda
+2026-12-15 23:24:27 INFO    prototype: M3_gap_aware+coastal+attention epoch 0 loss 0.3085 val_skill -0.004
