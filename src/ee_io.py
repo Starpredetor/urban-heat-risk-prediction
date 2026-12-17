@@ -17,8 +17,11 @@ def init_ee(project=None, key_json=None):
         cred = ee.ServiceAccountCredentials(info["client_email"], key_data=key_json)
         ee.Initialize(cred, project=project or info["project_id"])
     else:
-        ee.Authenticate(auth_mode="notebook")
-        ee.Initialize(project=project)
+        try:                                    # saved credentials (earthengine authenticate) first
+            ee.Initialize(project=project)
+        except Exception:
+            ee.Authenticate(auth_mode="notebook")
+            ee.Initialize(project=project)
     return ee.Number(1).add(1).getInfo() == 2
 
 

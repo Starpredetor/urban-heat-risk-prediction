@@ -340,7 +340,8 @@ def run_task(task, spec, entry, out):
     if isinstance(res, pd.DataFrame):
         return _save_csv(p, res), len(res), time.time() - t0
     if task.kind == "lst_daily":
-        dates, arrs = res
+        dates, arrs = res                       # q (1.0 / 0.6) and vt (hours) lose nothing in float16
+        arrs = {k: v.astype("float16" if k in ("q", "vt") else "float32") for k, v in arrs.items()}
         return _save_npz(p, dates=dates.astype("datetime64[D]"), **arrs), len(dates), time.time() - t0
     if task.kind == "stack":
         return _save_npz(p, start=np.array([a for a, _ in windows(int(task.label))], "datetime64[D]"), **res), 46, time.time() - t0
@@ -382,10 +383,14 @@ def check_catalogue(cat=None):
             r["type"] = info["type"]
             if info["type"] == "IMAGE_COLLECTION":
                 col = ee.ImageCollection(d["id"])
-                first = ee.Image(col.sort("system:time_start").first())
-                last = ee.Image(col.sort("system:time_start", False).first())
-                got = ee.Dictionary({"first": first.date().format("YYYY-MM-dd"), "last": last.date().format("YYYY-MM-dd"),
-                                     "bands": first.bandNames(), "scale": first.select(0).projection().nominalScale()}).getInfo()
+                one = ee.Image(col.first())
+                got = ee.Dictionary({"bands": one.bandNames(), "scale": one.select(0).projection().nominalScale()}).getInfo()
+                if info.get("startTime") and info.get("endTime"):          # catalogue metadata: fast
+                    got["first"], got["last"] = info["startTime"][:10], info["endTime"][:10]
+                else:                                                       # slow fallback: sort the collection
+                    span = col.reduceColumns(ee.Reducer.minMax(), ["system:time_start"])
+                    got.update(ee.Dictionary({"first": ee.Date(span.get("min")).format("YYYY-MM-dd"),
+                                              "last": ee.Date(span.get("max")).format("YYYY-MM-dd")}).getInfo())
             else:
                 img = ee.Image(d["id"])
                 got = ee.Dictionary({"bands": img.bandNames(), "scale": img.select(0).projection().nominalScale()}).getInfo()
