@@ -11,3 +11,5 @@ cities:
   delhi:       {name: Delhi,          epsg: 32643, coast_class: inland_control, planned: false, monsoon: [7, 8, 9],        climate: BSh, boundary: delhi_boundary.geojson, wards: delhi_wards.geojson, ward_field: Ward_Name, area_km2: [1450, 1520]}
   ahmedabad:   {name: Ahmedabad,      epsg: 32643, coast_class: transitional,   planned: false, monsoon: [7, 8, 9],        climate: BSh, boundary: null, wards: ahmedabad_wards.geojson, ward_field: Name, area_km2: [430, 510]}
   pune:        {name: Pune,           epsg: 32643, coast_class: transitional,   planned: false, monsoon: [6, 7, 8, 9],     climate: Aw,  boundary: null, wards: pune_wards.geojson, ward_field: Name1, area_km2: [480, 530]}
+  # role test_only: never trained on, no city code (uses the unseen-city code 0). Scored like Rani et al. 2026.
+  hyderabad:   {name: Hyderabad,      epsg: 32644, coast_class: inland_control, planned: false, monsoon: [6, 7, 8, 9],     climate: BSh, boundary: hyderabad_boundary.geojson, wards: hyderabad_wards.geojson, ward_field: name, area_km2: [580, 680], role: test_only}

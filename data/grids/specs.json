@@ -70,5 +70,14 @@
   "width": 51,
   "height": 47,
   "cell": 1000
+ },
+ "hyderabad": {
+  "city": "hyderabad",
+  "epsg": 32644,
+  "x0": 196000,
+  "y1": 1954000,
+  "width": 62,
+  "height": 51,
+  "cell": 1000
  }
 }

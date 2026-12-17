@@ -17,8 +17,9 @@ def grid_params():
     return _raw()["grid"]
 
 
-def city_names():
-    return list(_raw()["cities"])
+def city_names(include_test=False):
+    """Training cities in config order (their city codes are 1..8). include_test adds test-only cities."""
+    return [k for k, v in _raw()["cities"].items() if include_test or v.get("role") != "test_only"]
 
 
 def city(name):
