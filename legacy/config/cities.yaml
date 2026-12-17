@@ -1,0 +1,12 @@
+# One entry per city (New SRS, Phase 1 step 7). Every pipeline step loops over these keys.
+# coastal: open sea within reach of a sea breeze; near_coastal marks the middle case (Kolkata).
+# monsoon: months of the main cloud season, used for seasons and the N1 post-monsoon test.
+# osm_query: boundary search string (municipal corporation limits).
+mumbai:      {name: Greater Mumbai, epsg: 32643, coastal: true,  near_coastal: false, planned: false, monsoon: [6, 7, 8, 9],      climate: Am,  lat: 19.07, lon: 72.88, osm_query: "Municipal Corporation of Greater Mumbai"}
+navi_mumbai: {name: Navi Mumbai,    epsg: 32643, coastal: true,  near_coastal: false, planned: true,  monsoon: [6, 7, 8, 9],      climate: Am,  lat: 19.03, lon: 73.03, osm_query: "Navi Mumbai Municipal Corporation"}
+kochi:       {name: Kochi,          epsg: 32643, coastal: true,  near_coastal: false, planned: false, monsoon: [6, 7, 8, 9, 10], climate: Am,  lat: 9.97,  lon: 76.28, osm_query: "Kochi Municipal Corporation"}
+chennai:     {name: Chennai,        epsg: 32644, coastal: true,  near_coastal: false, planned: false, monsoon: [10, 11, 12],     climate: As,  lat: 13.08, lon: 80.27, osm_query: "Greater Chennai Corporation"}
+kolkata:     {name: Kolkata,        epsg: 32645, coastal: true,  near_coastal: true,  planned: false, monsoon: [6, 7, 8, 9],      climate: Aw,  lat: 22.57, lon: 88.36, osm_query: "Kolkata Municipal Corporation"}
+delhi:       {name: Delhi,          epsg: 32643, coastal: false, near_coastal: false, planned: false, monsoon: [7, 8, 9],         climate: BSh, lat: 28.61, lon: 77.21, osm_query: "National Capital Territory of Delhi"}
+ahmedabad:   {name: Ahmedabad,      epsg: 32643, coastal: false, near_coastal: false, planned: false, monsoon: [7, 8, 9],         climate: BSh, lat: 23.02, lon: 72.57, osm_query: "Ahmedabad Municipal Corporation"}
+pune:        {name: Pune,           epsg: 32643, coastal: false, near_coastal: false, planned: false, monsoon: [6, 7, 8, 9],      climate: Aw,  lat: 18.52, lon: 73.86, osm_query: "Pune Municipal Corporation"}

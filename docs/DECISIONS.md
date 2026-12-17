@@ -1,0 +1,32 @@
+# Project status and decisions (17 December 2026)
+
+**Status:** Phase 0 drafted (novelty check, protocol, IPR plan). Phase 1 grids built and tested for all 8 cities; final JRC land mask pending a Kaggle run of `notebooks/00_kaggle_setup_and_checks.ipynb`. Next: Phase 2 data acquisition. The delivered `urban-heat-india` package is now the repository root (17 Dec 2026).
+
+**Platform:** Kaggle (free GPU) instead of Colab. Repo uploaded as a private Kaggle Dataset. Earth Engine key in Kaggle Secrets `EE_PROJECT`, `EE_KEY`.
+
+**Current plan:** the doc "Urban Heat India: master implementation plan" (https://claude.ai/artifact/8nGRkJWc77QbNgrS37j9Qo) replaces `projcontext` as the working plan.
+
+## Decisions that override `projcontext`
+1. Terra stopped on 1 Dec 2026: Aqua is the primary target, Terra is historical input, the live system uses VIIRS.
+2. N1 sharpened to a **staleness-gated ConvLSTM** (memory relaxes to climatology by days since valid view and retrieval quality). Masked loss and mask channels alone are already published.
+3. N2 sharpened to **upwind attention** (samples along the upwind path to the open sea), with a shuffled-wind control.
+4. N3 (per-member Gi* hotspot probability and transitions) is the strongest: no match found in a first search. N4 and N5 are evaluations, not claims.
+5. Nearest competitor: Rani et al. 2026, Buildings 16(19) 3929 (Chennai, Hyderabad, Delhi; graph network, hotspots, leave-one-city-out). Full text still to be read.
+6. Distance of city cells to open sea, median km: Kochi 5, Chennai 6, Mumbai 8, Navi Mumbai 20, Kolkata 79, Ahmedabad 87, Pune 100, Delhi 848. Only Delhi is a clean inland control; test N2 as a trend with distance.
+7. Wind features use ERA5-Land hourly near overpass time, not daily means.
+8. All 118 Navi Mumbai cells sit inside Mumbai's buffer: drop `shared` cells from training in transfer tests.
+9. Seeds: 3 for ablations, 5 for final models. Test years opened once, in Phase 14.
+11. Splits are now train 2003-2019, validate 2020-2021, test 2022-2026 (replaces PROTOCOL.md v1), because archived 16-day GFS forecasts start 9 July 2017 and must fall inside training. Not frozen until the supervisor approves.
+12. Two tracks for every model and rival: A (past data only) and B (plus GFS forecast weather). Accuracy claims rest on rivals re-run on the same data, never on quoted errors.
+13. Hyderabad is added as a test-only ninth city, to score on Chennai, Delhi and Hyderabad like Rani et al.
+14. 8-day composites are built from daily LST. Dashboard is Streamlit, version 1 in Phase 7, live updates by GitHub Actions.
+15. HeatNet, losses and training loop are written (`src/channels.py`, `src/models/heatnet.py`, `src/losses.py`, `src/train.py`) and pass tests on made-up data only; no real-data result exists yet. Exact settings are in the plan doc's "Exact recipe 1-5" sections and PROTOCOL.md v2.
+16. Validation years have separate jobs: 2020 for stopping and choosing settings, 2021 for blending and calibration.
+10. Keep repo, notebooks and dashboard private until IP is filed. Boundary data is CC BY-SA 2.5 India (DataMeet), kept separate from code.
+
+## Log (date, decision, reason, who decided)
+- 17 Dec 2026. The `urban-heat-india` package became the repository root; the earlier pipeline moved to `legacy/` with its git history. Reason: the master plan's repository layout is the single source of truth. Decided by: project owner; carried out by Claude.
+- 17 Dec 2026. Governing documents ranked: master plan docx > PROTOCOL.md v2 > this log > SRS v2 (11 Dec). Copies in `docs/spec/`.
+- 17 Dec 2026. Added `scripts/run_train.py` and `config/experiments/{final,ablation,smoke}.yaml` (plan: "run_train.py and the config files come with the Phase 8 package") and Kaggle notebook 09. Splits in `run_train.split_times` are provisional until Phase 6 `splits.py`; they already keep the 11-step gap. Variants A-C refuse to run until Phase 6 builds causally filled cubes.
+- 17 Dec 2026. Smoke test on the local RTX 4060 laptop GPU: 445,392 parameters (matches recipe 2), about 67 s per 50-step epoch with full-grid validation, synthetic data. T4 timing still to be recorded in Phase 8.
+- Open: Hyderabad (test-only) not yet in `cities.yaml`; it is added with its boundary in the Phase 2 code.

@@ -1,0 +1,21 @@
+name: update-forecasts
+on:
+  schedule: [{cron: "0 2 */8 * *"}]
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: echo '${{ secrets.GEE_KEY }}' > key.json
+      - run: python scripts/run_update.py --key key.json --cities all
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add -f data/live && git commit -m "forecast update" || true
+          git push
