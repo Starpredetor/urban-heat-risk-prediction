@@ -20,7 +20,7 @@ Private until IP is filed (see `docs/IPR.md`).
 | Phase | State |
 |---|---|
 | 0 Setup, protocol, IPR | Drafted. Supervisor approval and IPR meeting pending |
-| 1 Boundaries and grids | Built and tested for all 8 cities. Final JRC land mask waits for your run of `notebooks/00_*` on Kaggle |
+| 1 Boundaries and grids | **Done.** Final JRC land mask merged (17 Dec) |
 | 2 Download | **Next.** `datasets.yaml`, `src/download.py`, notebooks 01-03 to be written |
 | 3-7 Cubes, features, atlas, splits, baselines | Not started |
 | 8 Model code | HeatNet (445,392 parameters), losses, training loop, `scripts/run_train.py`, experiment configs and Kaggle notebook 09 written and tested on made-up data. Real training needs Phase 6 cubes |

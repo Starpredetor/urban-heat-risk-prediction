@@ -29,3 +29,6 @@ graft/.cache/
 graft/.graph/
 /graft/
 .claude/
+
+# Kaggle upload bundle
+urban-heat-india*.zip
