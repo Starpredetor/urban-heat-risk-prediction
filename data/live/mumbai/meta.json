@@ -1,10 +1,10 @@
 {
  "city": "mumbai",
- "made_at": "2026-12-18T23:15",
+ "made_at": "2026-12-18T23:40",
  "forecast_date": "2026-12-10",
  "latest_window": "2026-12-03",
  "members": 30,
- "calibrated": false,
+ "calibrated": true,
  "targets": [
   {
    "target": "day_8d",

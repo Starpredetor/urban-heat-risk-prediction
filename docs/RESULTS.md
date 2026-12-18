@@ -22,7 +22,7 @@ Where HeatNet does better: short-horizon daytime forecasts in Mumbai and most ni
 
 ## chap4 line 570 / 586: probabilistic hotspots (N3)
 
-Hotspot probabilities from the 30-member ensemble (3 seeds x 10 MC-dropout passes; Getis-Ord Gi*, FDR 5%) had a mean Brier score of 0.097 on kochi, kolkata, mumbai in 2022-2026, against 0.110 for a single deterministic hotspot map and 0.073 for the historical hotspot frequency of each cell (2003-2019). After an isotonic calibration fitted on 2021 only, the Brier score fell to 0.080. Figures: runs/hotspots_main3/map_mumbai.png and reliability.png.
+Hotspot probabilities from the 30-member ensemble (3 seeds x 10 MC-dropout passes; Getis-Ord Gi*, FDR 5%) had a mean Brier score of 0.092 on kochi, kolkata, mumbai in 2022-2026, against 0.104 for a single deterministic hotspot map and 0.072 for the historical hotspot frequency of each cell (2003-2019). After an isotonic calibration fitted on 2021 only, the Brier score fell to 0.077. Figures: runs/hotspots_main3/map_mumbai.png and reliability.png.
 
 ## chap4 line 287-301: historical atlas (Phase 5)
 
@@ -30,17 +30,26 @@ Surface urban heat island (urban minus rural reference, deg C, Aqua 2003-2020):
 
 | city | day | night |
 |---|---|---|
+| chennai | +2.362 | +1.905 |
+| delhi | +1.613 | +3.543 |
 | kochi | +3.816 | +0.074 |
+| kolkata | +4.340 | +2.106 |
 | mumbai | +1.622 | +2.042 |
+| navi_mumbai | +2.525 | +1.863 |
 
 Trend of city-mean LST, deg C per decade, 2003-2020 (Mann-Kendall / Sen; Terra and Aqua should agree if orbit drift is small):
 
 | city | aqua_day | aqua_night | terra_day | terra_night |
 |---|---|---|---|---|
+| chennai | +0.506 | +0.576 |  |  |
+| delhi | +0.047 | +0.624 |  |  |
 | kochi | +1.131 | +0.308 | +1.180 | +0.312 |
+| kolkata | +0.645 | +0.446 | +0.535 | +0.647 |
 | mumbai | -0.593 | +0.305 | -0.234 | +0.339 |
+| navi_mumbai | -0.764 | +0.253 |  |  |
 
-Clear-sky share (line 287-289): the cloudiest month by city is kochi Jul (5% clear), mumbai Jul (2% clear).
+Clear-sky share (line 287-289): the cloudiest month by city is chennai Aug (3% clear), delhi Jul (7% clear), kochi Jul (5% clear), kolkata Jul (1% clear), mumbai Jul (2% clear), navi_mumbai Jul (1% clear).
+ Chennai in October-December: 22% clear, against 48% in the other cities (north-east monsoon).
 
 
 Onshore wind (line 295-297), m/s, positive = from the sea:
@@ -48,7 +57,9 @@ Onshore wind (line 295-297), m/s, positive = from the sea:
 | city | daily mean | 01:00 | 13:00 |
 |---|---|---|---|
 | kochi | +0.893 | +0.113 | +2.515 |
+| kolkata | +0.666 | +0.881 | +0.593 |
 | mumbai | +1.384 | +0.750 | +2.381 |
+| navi_mumbai | +1.242 | +0.682 | +2.149 |
 
 Figures: runs/atlas/*_seasons.png, *_trends_hotspots.png, suhi_day_night.png, clear_share_day.png, wind_hours.png.
 
@@ -71,14 +82,14 @@ HeatNet: skill lost when each group is shuffled across 2021 dates (bigger = more
 
 | group | kochi | kolkata | mumbai |
 |---|---|---|---|
-| forecast weather (GFS) | -0.0181 | +0.0063 | +0.0801 |
-| gaps and quality (N1) | -0.0032 | -0.0146 | +0.0043 |
-| recent LST (persistence) | -0.0132 | +0.0019 | +0.0347 |
-| sea breeze and coast (N2) | -0.0029 | -0.0208 | +0.0017 |
-| season | -0.0075 | -0.0348 | +0.0047 |
-| urban form and land cover | -0.0033 | -0.0010 | +0.0007 |
-| vegetation and surface | -0.0022 | -0.0086 | -0.0011 |
-| weather (ERA5) | -0.0120 | -0.0351 | +0.0341 |
+| forecast weather (GFS) | -0.0093 | -0.0024 | +0.0802 |
+| gaps and quality (N1) | -0.0028 | -0.0198 | +0.0028 |
+| recent LST (persistence) | -0.0147 | +0.0089 | +0.0296 |
+| sea breeze and coast (N2) | -0.0042 | -0.0046 | -0.0001 |
+| season | -0.0104 | -0.0343 | +0.0053 |
+| urban form and land cover | -0.0034 | -0.0012 | +0.0007 |
+| vegetation and surface | -0.0035 | -0.0096 | +0.0016 |
+| weather (ERA5) | -0.0142 | -0.0494 | +0.0273 |
 
 
 ## chap5 line 19: research questions
