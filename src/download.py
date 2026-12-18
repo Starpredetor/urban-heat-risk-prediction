@@ -275,7 +275,12 @@ class RunLog:
 
     def done(self, task, out):
         r = self.rows.get(task.key)
-        return bool(r) and (r["status"] == "empty" or r["status"] == "done" and task.path(out).exists())
+        if not r:
+            return False
+        fetched = str(r.get("time") or "")[:10]
+        if fetched and task.kind != "static" and fetched < task.end.isoformat():
+            return False                     # fetched before its period ended: refetch to pick up the newer days
+        return r["status"] == "empty" or r["status"] == "done" and task.path(out).exists()
 
     def write(self, task, **kw):
         with self.lock:

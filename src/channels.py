@@ -11,6 +11,7 @@ DYNAMIC = (
     + ["t2m", "rh", "wind_speed", "rain_log1p", "soil_moisture", "solar", "cloud", "blh"]
     + ["onshore_day", "onshore_night", "sea_breeze", "land_sea_dt"]
     + ["doy_sin", "doy_cos", "season_day", "season_night"])
+# built_frac is the built-up fraction (0-1) of each 1 km cell, from GHSL
 STATIC = ["elevation", "slope", "built_frac", "built_height", "log_population",
           "lc_water", "lc_trees", "lc_crops", "lc_grass", "lc_bare",
           "near_sea", "near_tidal", "land"]          # near_sea = exp(-d_sea/20), near_tidal = exp(-d_tidal/5)

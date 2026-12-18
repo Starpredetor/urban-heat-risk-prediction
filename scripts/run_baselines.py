@@ -31,6 +31,15 @@ EXTRA = ["ndvi", "ndbi", "ndwi", "albedo", "aod", "landsat_age", "t2m", "rh", "w
 TRACK = "B"
 
 
+def feature_names(track="B"):
+    """Column names of features(), in the same order."""
+    from src.channels import FUTURE
+    names = [f"{n}_lag{lag}" for lag in range(4) for n in LAGS] + NOW + [f"damped_{k}" for k in TARGETS] + list(STATIC) + EXTRA
+    if track == "B":
+        names += [f"{f}_h{h + 1}" for h in (0, 1) for f in FUTURE]
+    return names
+
+
 def features(c, t):
     """Rows = grid cells, for forecast date t."""
     d = c["dyn"]; cols = []

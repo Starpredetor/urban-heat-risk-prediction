@@ -21,10 +21,18 @@ Private until IP is filed (see `docs/IPR.md`).
 |---|---|
 | 0 Setup, protocol, IPR | Drafted. Supervisor approval and IPR meeting pending |
 | 1 Boundaries and grids | **Done.** Final JRC land mask merged (17 Dec) |
-| 2 Download | **Code written** (`config/datasets.yaml`, `src/download.py`, `scripts/run_phase2.py`, notebooks 01-03). Waiting for your Kaggle runs. Hyderabad added as a test-only city |
-| 3-7 Cubes, features, atlas, splits, baselines | Not started |
-| 8 Model code | HeatNet (445,392 parameters), losses, training loop, `scripts/run_train.py`, experiment configs and Kaggle notebook 09 written and tested on made-up data. Real training needs Phase 6 cubes |
-| 9-17 | Not started |
+| 2 Download | **Done** for Mumbai, Kochi, Kolkata (all sources); Aqua also for Navi Mumbai and Chennai |
+| 3-4, 6 Cubes, features, splits | **Done** (`src/cube.py`, `scripts/run_phase3.py`; leakage tests in `tests/test_cube.py`) |
+| 5 Historical atlas | **Code done** (`scripts/run_atlas.py`) |
+| 7 Baselines | **Done** (`scripts/run_baselines.py`) |
+| 8 Model and training | **Done**: `main3` (Mumbai, Kochi, Kolkata; M4, Track B), 3 seeds trained on the laptop |
+| 9-11 Ablations, fusion, transfer | Not run (reduced study, see `docs/DECISIONS.md`) |
+| 12 Hotspot probabilities (N3) | **Done**, with 2021 calibration (`scripts/run_hotspots.py`) |
+| 13 Explanations | **Code done** (`scripts/run_explain.py`) |
+| 14 Final test | **Done once**: HeatNet +0.046, LightGBM +0.051 (tied), damped persistence +0.028 (`runs/test_main3.json`) |
+| 15 Live update | **Done**, local (`scripts/run_update.py`) |
+| 16 Dashboard | **Done** (`streamlit run app/streamlit_app.py`) |
+| 17 Report | Draft numbers in `docs/RESULTS.md` (`scripts/make_results.py`) |
 
 See `docs/TRAINING.md` for how and where training runs.
 

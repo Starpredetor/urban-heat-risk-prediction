@@ -1,0 +1,47 @@
+{
+ "city": "mumbai",
+ "made_at": "2026-12-18T23:15",
+ "forecast_date": "2026-12-10",
+ "latest_window": "2026-12-03",
+ "members": 30,
+ "calibrated": false,
+ "targets": [
+  {
+   "target": "day_8d",
+   "period": "day",
+   "window_start": "2026-12-11",
+   "window_end": "2026-12-18"
+  },
+  {
+   "target": "day_16d",
+   "period": "day",
+   "window_start": "2026-12-19",
+   "window_end": "2026-12-26"
+  },
+  {
+   "target": "day_24d",
+   "period": "day",
+   "window_start": "2026-12-27",
+   "window_end": "2027-01-03"
+  },
+  {
+   "target": "night_8d",
+   "period": "night",
+   "window_start": "2026-12-11",
+   "window_end": "2026-12-18"
+  },
+  {
+   "target": "night_16d",
+   "period": "night",
+   "window_start": "2026-12-19",
+   "window_end": "2026-12-26"
+  },
+  {
+   "target": "night_24d",
+   "period": "night",
+   "window_start": "2026-12-27",
+   "window_end": "2027-01-03"
+  }
+ ],
+ "model": "main3_M4_trackB"
+}

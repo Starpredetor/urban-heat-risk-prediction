@@ -89,3 +89,15 @@ def test_alignment_check(tmp_path):
 def test_hyderabad_is_test_only():
     assert "hyderabad" not in city_names() and len(city_names()) == 8
     assert city_names(include_test=True)[-1] == "hyderabad"
+
+
+def test_period_fetched_before_it_ended_is_refetched(tmp_path):
+    import datetime as dt
+    from src.download import RunLog, Task
+    t = Task("kochi", "era5_land", "box_hourly", "", dt.date(2026, 12, 1), dt.date(2027, 1, 1), "2026-12")
+    t.path(tmp_path).parent.mkdir(parents=True); t.path(tmp_path).write_text("x")
+    rl = RunLog(tmp_path)
+    rl.rows[t.key] = {"status": "done", "time": "2026-12-18T10:00:00"}
+    assert not rl.done(t, tmp_path)                       # December was still running when fetched
+    rl.rows[t.key] = {"status": "done", "time": "2027-01-03T10:00:00"}
+    assert rl.done(t, tmp_path)
