@@ -1,0 +1,12 @@
+# Pilot on the laptop GPU: Mumbai, Kochi, Kolkata (coastal 8 km, coastal 5 km, transitional 79 km), LST and static inputs only (no weather, no GFS),
+# short schedule. Tests the whole pipeline on real data; not a result for the paper.
+name: pilot
+track: A                       # no forecast weather downloaded yet
+model: {variant: M4, channels: 48, dropout: 0.15}
+data:
+  cubes: data/cubes
+  cities: [mumbai, kochi, kolkata]
+  train_years: [2003, 2019]
+  val_years: [2020, 2020]
+train: {steps_per_epoch: 100, max_epochs: 12, huber_epochs: 4, warmup_steps: 100, patience: 4}
+out: runs

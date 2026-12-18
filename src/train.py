@@ -56,7 +56,7 @@ class CropSampler:
                 break
         out = [c["dyn"][t - T_IN + 1:t + 1][s], c["static"][s], c["future"][t][s], c["wind"][t][s],
                c["damped"][t][s], c["y"][t][s], c["w"][t][s]]
-        out = [np.array(a) for a in out]
+        out = [np.array(a, dtype="float32") for a in out]          # cubes may store float16
         for axis, comp in ((-1, 0), (-2, 1)):                   # mirror E-W flips u, N-S flips v
             if r.random() < 0.5:
                 out = [np.flip(a, axis).copy() for a in out]
@@ -79,7 +79,7 @@ def evaluate(model, cubes, times, device):
     for n, c in cubes.items():
         se = np.zeros(6); s0 = np.zeros(6); cnt = np.zeros(6)
         for t in times[n]:
-            a = [torch.from_numpy(np.ascontiguousarray(v))[None].to(device) for v in
+            a = [torch.from_numpy(np.ascontiguousarray(v, dtype="float32"))[None].to(device) for v in
                  (c["dyn"][t - T_IN + 1:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t])]
             m, _ = model(*a[:4], torch.tensor([c["city"]], device=device), a[4])
             m, seen = m[0].float().cpu().numpy(), c["w"][t] > 0
@@ -146,6 +146,9 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
             torch.save({"model": ema.state_dict(), "cfg": asdict(cfg), "val": res}, out_dir / "best.pt")
         torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                     "scaler": scaler.state_dict(), "state": state, "rng": rng.bit_generator.state}, last)
+        sec = time.time() - t0
+        left = min(cfg.max_epochs - state["epoch"], cfg.patience - state["bad"]) * sec / 60
         log(f"epoch {state['epoch']:3d} loss {tot / cfg.steps_per_epoch:.4f} val skill {score:+.4f} "
-            f"best {state['best']:+.4f} {time.time() - t0:.0f}s")
+            f"best {state['best']:+.4f} {sec:.0f}s | {100 * state['epoch'] / cfg.max_epochs:.0f}% of max epochs, "
+            f"at most {left:.0f} min left")
     return state["best"]

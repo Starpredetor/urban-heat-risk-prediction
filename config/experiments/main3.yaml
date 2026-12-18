@@ -1,0 +1,13 @@
+# Reduced study (decision 18 Dec 2026): Mumbai, Kochi, Kolkata; proposed model only (M4 = N1 staleness gate +
+# N2 upwind attention + coastal inputs). The A-E and M0-M5 ablations are skipped, so N1 and N2 are built in
+# but their separate gains are not measured. Full recipe-3 schedule; run on Kaggle T4 (or the laptop overnight).
+name: main3
+track: B                       # set --track A if GFS is not downloaded
+model: {variant: M4, channels: 48, dropout: 0.15}
+data:
+  cubes: /kaggle/input/uhi-cubes
+  cities: [mumbai, kochi, kolkata]
+  train_years: [2003, 2019]
+  val_years: [2020, 2020]
+train: {crop: 24, batch: 32, steps_per_epoch: 200, max_epochs: 80, huber_epochs: 10, patience: 10}
+out: /kaggle/working/runs

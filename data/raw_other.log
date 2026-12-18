@@ -1,0 +1,38 @@
+Earth Engine works: True
+0 of 315 tasks already done; 315 to run
+[25/315] mumbai|dynamic_world||2019: ok
+[50/315] chennai|dynamic_world||2015: ok
+[61/315] kolkata|dynamic_world||2015: FAILED Image.select: Band pattern 'water' was applied to an Image with no bands. See https://developers.google.com/earth-engine/guides/debugging#no-bands
+[75/315] delhi|dynamic_world||2017: ok
+[93/315] pune|dynamic_world||2015: FAILED Image.select: Band pattern 'water' was applied to an Image with no bands. See https://developers.google.com/earth-engine/guides/debugging#no-bands
+[100/315] ahmedabad|dynamic_world||2025: ok
+[125/315] mumbai|ghsl_built_s||2005: ok
+[150/315] chennai|ghsl_built_s||1980: ok
+[175/315] delhi|ghsl_built_s||2010: ok
+[200/315] hyderabad|ghsl_built_s||1985: ok
+[225/315] mumbai|ghsl_pop||2015: ok
+[250/315] chennai|ghsl_pop||2005: ok
+[275/315] delhi|ghsl_pop||2020: ok
+[300/315] hyderabad|ghsl_pop||1995: ok
+[315/315] delhi|lcz||0: ok
+status
+done      313
+failed      2
+Some rows failed: run the same cell again; finished rows are skipped. Errors are in log.csv.
+Earth Engine works: True
+0 of 9018 tasks already done; 9018 to run
+[25/9018] mumbai|era5_land||2004-12: ok
+[50/9018] mumbai|era5_land||2007-03: ok
+[75/9018] mumbai|era5_land||2009-04: ok
+[100/9018] mumbai|era5_land||2011-03: ok
+[125/9018] mumbai|era5_land||2013-05: ok
+[150/9018] mumbai|era5_land||2015-07: ok
+[175/9018] mumbai|era5_land||2017-07: ok
+[200/9018] mumbai|era5_land||2019-08: ok
+[225/9018] mumbai|era5_land||2021-10: ok
+[250/9018] mumbai|era5_land||2023-10: ok
+[275/9018] mumbai|era5_land||2025-11: ok
+[300/9018] navi_mumbai|era5_land||2003-11: ok
+[325/9018] navi_mumbai|era5_land||2005-12: ok
+[350/9018] navi_mumbai|era5_land||2007-12: ok
+[375/9018] navi_mumbai|era5_land||2010-03: ok

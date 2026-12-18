@@ -275,7 +275,7 @@ class RunLog:
 
     def done(self, task, out):
         r = self.rows.get(task.key)
-        return bool(r) and r["status"] == "done" and task.path(out).exists()
+        return bool(r) and (r["status"] == "empty" or r["status"] == "done" and task.path(out).exists())
 
     def write(self, task, **kw):
         with self.lock:
@@ -358,11 +358,22 @@ def run_task(task, spec, entry, out):
     return _save_npz(p, **res), 1, time.time() - t0
 
 
+def _hm(minutes):
+    return f"{int(minutes // 60)}h{int(minutes % 60):02d}m" if minutes == minutes and minutes < 1e6 else "?"
+
+
 def run(tasks, specs, out, max_parallel=4, log=print):
-    """Run tasks with at most max_parallel reads; finished rows are skipped. Returns the log table."""
+    """Run tasks with at most max_parallel reads; finished rows are skipped. Returns the log table.
+
+    Prints one progress line every 25 tasks (and on every failure): percent of the whole plan done,
+    ok/failed counts, speed and time left. plan.csv records every task, so `status` knows the totals."""
     rl, e = RunLog(out), entries()
+    plan = Path(out) / "plan.csv"
+    old = set(pd.read_csv(plan).key) if plan.exists() else set()
+    pd.DataFrame({"key": sorted(old | {t.key for t in tasks})}).to_csv(plan, index=False)
     todo = [t for t in tasks if not rl.done(t, out)]
-    log(f"{len(tasks) - len(todo)} of {len(tasks)} tasks already done; {len(todo)} to run")
+    total, before = len(tasks), len(tasks) - len(todo)
+    log(f"{before} of {total} tasks already done; {len(todo)} to run with {max_parallel} parallel reads")
 
     def go(t):
         try:
@@ -370,15 +381,49 @@ def run(tasks, specs, out, max_parallel=4, log=print):
             rl.write(t, status="done", checksum=ck, seconds=round(s, 1), n=n, error="")
             return t, None
         except Exception as ex:      # keep going; the row stays 'failed' and is retried next run
+            if "applied to an Image with no bands" in str(ex):     # no images exist (e.g. Dynamic World 2015)
+                rl.write(t, status="empty", checksum="", seconds=0, n=0, error="no images in this period")
+                return t, None
             rl.write(t, status="failed", checksum="", seconds=0, n=0, error=str(ex)[:300])
             return t, ex
 
+    t0, ok, bad = time.time(), 0, 0
     with ThreadPoolExecutor(max_parallel) as pool:
         for i, f in enumerate(as_completed([pool.submit(go, t) for t in todo]), 1):
             t, ex = f.result()
+            ok, bad = ok + (ex is None), bad + (ex is not None)
             if ex or i % 25 == 0 or i == len(todo):
-                log(f"[{i}/{len(todo)}] {t.key}: {'FAILED ' + str(ex)[:150] if ex else 'ok'}")
+                rate = i / max((time.time() - t0) / 60, 1e-9)
+                left = (len(todo) - i) / rate if rate else float("nan")
+                msg = f"FAILED {str(ex)[:120]}" if ex else "ok"
+                log(f"[{100 * (before + i) / total:5.1f}%] {before + i}/{total} | ok {ok} failed {bad} | "
+                    f"{rate:.0f}/min | left {_hm(left)} | {t.key}: {msg}")
     return pd.read_csv(rl.path) if rl.path.exists() else pd.DataFrame(columns=RunLog.COLS)
+
+
+def status(root):
+    """Progress of every download under root (each folder with a plan.csv): per dataset and overall."""
+    rows = []
+    for plan in sorted(Path(root).rglob("plan.csv")):
+        keys = pd.read_csv(plan).key
+        lg = plan.parent / "log.csv"
+        l = pd.read_csv(lg) if lg.exists() else pd.DataFrame(columns=RunLog.COLS)
+        st = dict(zip(l.key, l.status))
+        for ds, g in pd.DataFrame({"key": keys, "ds": keys.str.split("|").str[1]}).groupby("ds"):
+            s = g.key.map(st)
+            rows.append({"folder": plan.parent.name, "dataset": ds, "total": len(g),
+                         "done": int(s.isin(["done", "empty"]).sum()), "failed": int((s == "failed").sum())})
+        if len(l):
+            tt = pd.to_datetime(l.time); recent = tt[tt > tt.max() - pd.Timedelta(minutes=10)]
+            mins = max((recent.max() - recent.min()).total_seconds() / 60, 1e-9)
+            rate = len(recent) / mins if len(recent) > 1 else float("nan")
+            left = int((~keys.map(st).isin(["done", "empty"])).sum())
+            rows.append({"folder": plan.parent.name, "dataset": f"(last write {tt.max():%H:%M}, {rate:.0f}/min, left {_hm(left / rate if rate == rate and rate else float('nan'))})",
+                         "total": None, "done": None, "failed": None})
+    t = pd.DataFrame(rows, columns=["folder", "dataset", "total", "done", "failed"])
+    m = t.total.notna()
+    t.loc[m, "pct"] = (100 * t.loc[m, "done"] / t.loc[m, "total"]).round(1)
+    return t.astype({"total": "Int64", "done": "Int64", "failed": "Int64"})
 
 
 # ---------- checks ----------
