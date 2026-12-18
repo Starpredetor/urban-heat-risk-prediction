@@ -117,14 +117,19 @@ def landsat_indices(img):
     return idx.updateMask(clear).addBands(clear.rename("clear")).copyProperties(img, ["system:time_start"])
 
 
-def _to_km(img, native):
-    """Average fine pixels into 1 km cells instead of nearest-neighbour sampling."""
-    return img.setDefaultProjection(native).reduceResolution(ee.Reducer.mean(), maxPixels=4096)
+def _to_km(img, native, spec, reducer=None, fine=False):
+    """Bring native pixels to the 1 km cells by aggregation, not by sampling one pixel.
+
+    fine (10-30 m): sampled on a 100 m grid in the city's UTM zone first, so each 1 km cell averages
+    100 samples. Aggregating 1,000-10,000 native pixels per cell directly is refused by Earth Engine
+    ("object too large"). Coarser layers aggregate in one step."""
+    img = img.reproject(crs=f"EPSG:{spec.epsg}", scale=100) if fine else img.setDefaultProjection(native)
+    return img.reduceResolution(reducer or ee.Reducer.mean(), maxPixels=4096)
 
 
-def stack_image(entry, year):
+def stack_image(entry, year, spec):
     """46 window means as one multi-band image, bands '<w>_<band>'. Empty windows stay masked."""
-    col = ee.ImageCollection(entry["id"])
+    col = ee.ImageCollection(entry["id"]).filterBounds(ee_io.region(spec))
     if entry.get("landsat"):
         native = col.first().select("SR_B4").projection()
         col, bands = col.map(landsat_indices), ["ndvi", "ndbi", "ndwi", "clear"]
@@ -137,12 +142,12 @@ def stack_image(entry, year):
     for w, (a, b) in enumerate(windows(year)):
         sub = col.filterDate(str(a), str(b))
         m = ee.Image(ee.Algorithms.If(sub.size().gt(0), sub.mean().toFloat(), empty))
-        m = _to_km(m, native) if entry.get("landsat") or entry.get("reduce") else m
+        m = _to_km(m, native, spec, fine=bool(entry.get("fine"))) if entry.get("fine") or entry.get("reduce") else m
         imgs.append(m.rename([f"{w:02d}_{x}" for x in bands]))
     return ee.Image.cat(imgs), bands
 
 
-def static_image(entry, when=None):
+def static_image(entry, spec, when=None):
     """One grid layer averaged (or summed, or modal) from its native pixels into 1 km cells."""
     eid, bands = entry["id"], entry.get("bands")
     if entry.get("epochs"):
@@ -151,15 +156,20 @@ def static_image(entry, when=None):
     elif ee.data.getAsset(eid)["type"] == "IMAGE":
         img = ee.Image(eid); native = img.select(0).projection()
     else:
-        col = ee.ImageCollection(eid)
+        col = ee.ImageCollection(eid).filterBounds(ee_io.region(spec))
         if entry.get("yearly"):
             col = col.filterDate(f"{when}-01-01", f"{when + 1}-01-01")
         native = col.first().select(bands[0] if bands else 0).projection()
         col = col.select(bands) if bands else col
         img = col.mean() if entry.get("yearly") else col.mosaic()
     img = img.select(bands) if bands else img
-    red = {"mode": ee.Reducer.mode(), "sum": ee.Reducer.sum()}.get(entry.get("reducer"), ee.Reducer.mean())
-    return img.toFloat().setDefaultProjection(native).reduceResolution(red, maxPixels=65536)
+    if entry.get("reducer") == "sum":
+        # Earth Engine serves stored images at 1 km from their mean pyramid, so a sum request returns the
+        # mean (checked: Mumbai GHS_POP gave 1/100 of the 6.34 M true total). Sum = mean x pixels per cell.
+        per_cell = (spec.cell / entry["native_m"]) ** 2
+        return _to_km(img.toFloat(), native, spec, fine=bool(entry.get("fine"))).multiply(per_cell)
+    red = ee.Reducer.mode() if entry.get("reducer") == "mode" else ee.Reducer.mean()
+    return _to_km(img.toFloat(), native, spec, red, fine=bool(entry.get("fine")))
 
 
 # ---------- box means (tables) ----------
@@ -314,12 +324,12 @@ def fetch(task, spec, entry, start=None, end=None):
                 return np.array([], "datetime64[D]"), {}
             return stack_bands(retry(lambda: ee_io.read_image(img, spec)))
         if task.kind == "stack":
-            img, bands = stack_image(entry, int(task.label))
+            img, bands = stack_image(entry, int(task.label), spec)
             arr = retry(lambda: ee_io.read_image(img, spec))
             return {b: np.stack([arr[f"{w:02d}_{b}"] for w in range(46)]) for b in bands}
         if task.kind == "static":
             when = int(task.label) if task.label != "0" else None
-            return retry(lambda: ee_io.read_image(static_image(entry, when), spec))
+            return retry(lambda: ee_io.read_image(static_image(entry, spec, when), spec))
         f = gfs_table if task.kind == "gfs" else box_table
         return retry(lambda: f(spec, entry, start, end))
     except SplitRequest:

@@ -6,6 +6,7 @@
 #   box_hourly hourly box mean around the city (a table, not a grid)
 #   gfs        00 UTC GFS run, mean over forecast days 1-8 and 9-16, box mean (a table)
 # first/last: what the plan expects. The notebook 01 catalogue check stops on any mismatch.
+# fine: true = native pixels of 10-30 m, sampled at 100 m then averaged to 1 km (100 samples per cell).
 # core datasets first; tier: extra ones are added only after the core pipeline works.
 
 lst:
@@ -47,20 +48,20 @@ surface:
   vegetation: {id: MODIS/061/MYD13A2, kind: stack, bands: [NDVI, EVI], scale: 0.0001, first: "2002-07-04", tier: core}
   albedo:     {id: MODIS/061/MCD43A3, kind: stack, bands: [Albedo_WSA_shortwave], scale: 0.001, reduce: true, first: "2000-02-24", tier: core}
   aerosol:    {id: MODIS/061/MCD19A2_GRANULES, kind: stack, bands: [Optical_Depth_055], scale: 0.001, first: "2000-02-24", tier: core}
-  landsat8:   {id: LANDSAT/LC08/C02/T1_L2, kind: stack, landsat: true, first: "2013-03-18", tier: core}
-  landsat9:   {id: LANDSAT/LC09/C02/T1_L2, kind: stack, landsat: true, first: "2021-10-31", tier: core}
+  landsat8:   {id: LANDSAT/LC08/C02/T1_L2, kind: stack, landsat: true, fine: true, first: "2013-03-18", tier: core}
+  landsat9:   {id: LANDSAT/LC09/C02/T1_L2, kind: stack, landsat: true, fine: true, first: "2021-10-31", tier: core}
 
 static:
-  dem:        {id: COPERNICUS/DEM/GLO30_2024_1, kind: static, bands: [DEM], mosaic: true, tier: core}
-  water:      {id: JRC/GSW1_4/GlobalSurfaceWater, kind: static, bands: [occurrence], tier: core}
-  dynamic_world: {id: GOOGLE/DYNAMICWORLD/V1, kind: static, yearly: true, first: "2015-06-27",
+  dem:        {id: COPERNICUS/DEM/GLO30_2024_1, kind: static, fine: true, bands: [DEM], mosaic: true, tier: core}
+  water:      {id: JRC/GSW1_4/GlobalSurfaceWater, kind: static, fine: true, bands: [occurrence], tier: core}
+  dynamic_world: {id: GOOGLE/DYNAMICWORLD/V1, kind: static, fine: true, yearly: true, first: "2015-06-27",
                   bands: [water, trees, grass, flooded_vegetation, crops, shrub_and_scrub, built, bare], tier: core}
   ghsl_built_s: {id: JRC/GHSL/P2023A/GHS_BUILT_S, kind: static, epochs: [1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020], bands: [built_surface], tier: core}
   ghsl_built_h: {id: JRC/GHSL/P2023A/GHS_BUILT_H, kind: static, epochs: [2018], bands: [built_height], tier: core}
-  ghsl_pop:     {id: JRC/GHSL/P2023A/GHS_POP, kind: static, epochs: [1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020], bands: [population_count], reducer: sum, tier: core}
+  ghsl_pop:     {id: JRC/GHSL/P2023A/GHS_POP, kind: static, epochs: [1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020], bands: [population_count], reducer: sum, native_m: 100, tier: core}
   lcz:        {id: RUB/RUBCLIM/LCZ/global_lcz_map/latest, kind: static, bands: [LCZ_Filter], reducer: mode, tier: core}
   open_buildings: {id: GOOGLE/Research/open-buildings-temporal/v1, kind: static, tier: extra}
-  embeddings: {id: GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL, kind: static, yearly: true, first: "2017-01-01", tier: extra}
+  embeddings: {id: GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL, kind: static, fine: true, yearly: true, first: "2017-01-01", tier: extra}
 
 # Rules for every dataset (plan): read on the city's exact grid with ee_io.read_image, store missing as NaN and
 # never fill the main copy, record when each value became available, annual maps from the previous year only.
