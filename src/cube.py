@@ -175,6 +175,7 @@ def era5_windows(raw, city_key, starts, lon):
     if not files:
         return None
     d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).dropna(subset=["t"])
+    d = d.reset_index(drop=True)
     t = pd.to_datetime(d["t"])
     T2, TD = d.temperature_2m - 273.15, d.dewpoint_temperature_2m - 273.15
     es = lambda x: 6.112 * np.exp(17.62 * x / (243.12 + x))
@@ -183,7 +184,8 @@ def era5_windows(raw, city_key, starts, lon):
         "wind_speed": np.hypot(d.u_component_of_wind_10m, d.v_component_of_wind_10m),
         "rain_mm": 1000 * d.total_precipitation_hourly, "soil_moisture": d.volumetric_soil_water_layer_1,
         "solar": d.surface_solar_radiation_downwards_hourly / 3600.0,
-        "u": d.u_component_of_wind_10m, "v": d.v_component_of_wind_10m}, index=t)
+        "u": d.u_component_of_wind_10m, "v": d.v_component_of_wind_10m})   # same row index as d (no re-alignment)
+    hourly.index = t
     hourly["w"] = np.searchsorted(starts.astype("datetime64[ns]"), t.values, side="right") - 1
     solar_hour = (t.dt.hour + t.dt.minute / 60 + lon / 15) % 24
     g = hourly[hourly.w >= 0].groupby("w")
@@ -194,6 +196,111 @@ def era5_windows(raw, city_key, starts, lon):
         gw = hourly[m & (hourly.w >= 0).values].groupby("w")
         out[f"u_{tag}"], out[f"v_{tag}"] = gw["u"].mean(), gw["v"].mean()
     return out.reindex(range(len(starts)))
+
+
+# ---------- surface layers, extra weather, sea temperature, GFS ----------
+
+def carry_forward(a):
+    """Newest finite value up to each window (never a later one) and windows since it was seen (inf if never)."""
+    out = np.full(a.shape, np.nan, "float32"); age = np.full(a.shape, np.inf, "float32")
+    cur = np.full(a.shape[1:], np.nan, "float32"); ag = np.full(a.shape[1:], np.inf, "float32")
+    for t in range(len(a)):
+        ok = np.isfinite(a[t])
+        cur = np.where(ok, a[t], cur); ag = np.where(ok, 0, ag + 1)
+        out[t], age[t] = cur, ag
+    return out, age
+
+
+def stack_series(raw, name, key, band, starts, shape):
+    """8-day stack files (one per year, already on the official windows) -> (T, H, W), NaN where missing."""
+    out = np.full((len(starts), *shape), np.nan, "float32")
+    for f in sorted(Path(raw).glob(f"stack/{name}/{key}/*.npz")):
+        z = np.load(f)
+        if band not in z.files:
+            continue
+        i = np.searchsorted(starts, z["start"].astype("datetime64[D]"))
+        ok = (i < len(starts)) & (starts[np.minimum(i, len(starts) - 1)] == z["start"])
+        out[i[ok]] = z[band][ok]
+    return out
+
+
+def surface(raw, key, starts, shape):
+    """ndvi (MODIS, 16-day), ndbi/ndwi (Landsat 8/9, 2013 on), albedo, aod: carried forward from the past only.
+    landsat_age = days since the last clear Landsat value, capped at 120, / 120."""
+    out, found = {}, {}
+    ndvi, _ = carry_forward(stack_series(raw, "vegetation", key, "NDVI", starts, shape))
+    out["ndvi"] = np.clip(np.nan_to_num(ndvi), -1, 1); found["vegetation"] = bool(np.isfinite(ndvi).any())
+    l8 = {b: stack_series(raw, "landsat8", key, b, starts, shape) for b in ("ndbi", "ndwi")}
+    l9 = {b: stack_series(raw, "landsat9", key, b, starts, shape) for b in ("ndbi", "ndwi")}
+    age = None
+    for b in ("ndbi", "ndwi"):
+        with np.errstate(all="ignore"):
+            both = np.where(np.isfinite(l8[b]) & np.isfinite(l9[b]), (l8[b] + l9[b]) / 2, np.where(np.isfinite(l8[b]), l8[b], l9[b]))
+        v, a = carry_forward(np.clip(both, -1, 1))
+        out[b] = np.nan_to_num(v); age = a if age is None else age
+    out["landsat_age"] = np.minimum(np.where(np.isfinite(age), age * 8, CAP), CAP) / CAP
+    found["landsat"] = bool(np.isfinite(age).any())
+    for name, band, ch in (("albedo", "Albedo_WSA_shortwave", "albedo"), ("aerosol", "Optical_Depth_055", "aod")):
+        v, _ = carry_forward(stack_series(raw, name, key, band, starts, shape))
+        found[name] = bool(np.isfinite(v).any())
+        out[ch] = np.where(np.isfinite(v), v, np.nanmean(v) if found[name] else 0.0)   # before the first value: city mean
+    return out, found
+
+
+def _windowed(raw, table, key, starts):
+    files = sorted(Path(raw).glob(f"table/{table}/{key}/*.csv.gz"))
+    if not files:
+        return None
+    d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).dropna(subset=["t"])
+    t = pd.to_datetime(d.pop("t"))
+    d["w"] = np.searchsorted(starts.astype("datetime64[ns]"), t.values, side="right") - 1
+    return d[d.w >= 0].groupby("w").mean().reindex(range(len(starts)))
+
+
+def era5_extra(raw, key, starts):
+    """ERA5 cloud cover (0-1) and boundary-layer height (m); OISST sea temperature (deg C, stored x100)."""
+    e, o = _windowed(raw, "era5", key, starts), _windowed(raw, "oisst", key, starts)
+    out = {}
+    if e is not None:
+        out["cloud"], out["blh"] = e["total_cloud_cover"].values, e["boundary_layer_height"].values
+    if o is not None:
+        out["sst"] = o["sst"].values * 0.01
+    return out
+
+
+GFS_COLS = {"t2m": "temperature_2m_above_ground", "rh": "relative_humidity_2m_above_ground",
+            "u": "u_component_of_wind_10m_above_ground", "v": "v_component_of_wind_10m_above_ground",
+            "rain": "total_precipitation_surface", "cloud": "total_cloud_cover_entire_atmosphere",
+            "solar": "downward_shortwave_radiation_flux"}
+
+
+def gfs_future(raw, key, starts, normal):
+    """Track B inputs, (T, 3, 8): for forecast date t, the newest GFS 00 UTC run issued on or before the last
+    day of window t. Horizon 1 = forecast days 1-8, horizon 2 = days 9-16; GFS stops at 16 days, so
+    horizon 3 keeps f_available = 0. Values are raw units here; build_city scales them like the ERA5 inputs."""
+    files = sorted(Path(raw).glob(f"table/gfs/{key}/*.csv.gz"))
+    F = np.zeros((len(starts), 3, len(FUTURE)), "float32")
+    if not files:
+        return F, False
+    d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    run = pd.to_datetime(d["run"]).values.astype("datetime64[D]")
+    d = d.iloc[np.argsort(run)]; run = np.sort(run)
+    last_day = window_end(starts) - np.timedelta64(1, "D")
+    j = np.searchsorted(run, last_day, side="right") - 1               # newest run not after the forecast date
+    nx, ny = normal; r = np.hypot(nx, ny) or 1.0
+    for h, sfx in ((0, "d1_8"), (1, "d9_16")):
+        col = lambda n: d[f"{GFS_COLS[n]}_{sfx}"].values
+        ok_run = (d[f"n_{sfx}"].values > 0) & np.isfinite(col("t2m"))
+        u, v = col("u"), col("v")
+        vals = {"f_t2m": col("t2m"), "f_rh": col("rh"), "f_wind": np.hypot(u, v),
+                "f_rain_log1p": np.log1p(np.clip(col("rain"), 0, None)), "f_cloud": col("cloud") / 100,
+                "f_solar": col("solar"), "f_onshore": -(u * nx + v * ny) / r / 5.0}
+        fresh = (j >= 0) & (last_day - run[np.maximum(j, 0)] <= np.timedelta64(3, "D"))   # no stale runs
+        use = fresh & ok_run[np.maximum(j, 0)]
+        for n, a in vals.items():
+            F[use, h, FUTURE.index(n)] = np.nan_to_num(a[j[use]])
+        F[use, h, FUTURE.index("f_available")] = 1.0
+    return F, bool(F[..., FUTURE.index("f_available")].any())
 
 
 # ---------- static maps ----------
@@ -262,7 +369,8 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
         sat, period = s.split("_")
         if log:
             log(f"  {key}: {s} composites and normal season")
-        c = composite(load_daily(raw, f"{sat}_{period}", key), starts, (H, W))
+        folder = f"{s}_{period}" if sat == "viirs" else s      # VIIRS downloads sit in viirs_day_day/, viirs_night_night/
+        c = composite(load_daily(raw, folder, key), starts, (H, W))
         meta["sources"][s] = bool(np.isfinite(c["lst"]).any())
         if not meta["sources"][s]:
             dyn[f"stale_{s}"][:] = 1.0
@@ -298,6 +406,19 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
             dyn[f"onshore_{tag}"][:] = (onshore / 5.0)[:, None, None]
             wind[:, p, 0], wind[:, p, 1] = (u / 5.0)[:, None, None], (v / 5.0)[:, None, None]
         dyn["sea_breeze"] = np.maximum(dyn["onshore_day"], 0) * near_sea          # fades inland, 0 far from sea
+        ex = era5_extra(raw, key, starts)
+        for n in ("cloud", "blh"):
+            if n in ex:
+                dyn[n][:] = np.nan_to_num(ex[n], nan=np.nanmean(ex[n]))[:, None, None]
+        if "sst" in ex:
+            dt_ls = wx["t2m"].values - ex["sst"]
+            dyn["land_sea_dt"][:] = np.nan_to_num(dt_ls, nan=np.nanmean(dt_ls))[:, None, None]
+        meta["sources"]["era5"], meta["sources"]["oisst"] = "cloud" in ex, "sst" in ex
+
+    surf, found = surface(raw, key, starts, (H, W))
+    for n, a in surf.items():
+        dyn[n] = np.where(land, a, 0).astype("float32")
+    meta["sources"].update(found)
 
     dyn["doy_sin"][:] = np.sin(2 * np.pi * doy / 365.25)[:, None, None]
     dyn["doy_cos"][:] = np.cos(2 * np.pi * doy / 365.25)[:, None, None]
@@ -318,8 +439,9 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
             y[:T - h, k] = np.nan_to_num(a[h:])
             w[:T - h, k] = (np.isfinite(a[h:]) & land) * q[h:]           # land x seen x quality
             dp[:, k] = damped(last, steps, phi, h)
-    future = np.zeros((T, 3, len(FUTURE), H, W), "float32")           # GFS not built yet: f_available = 0
-    meta["sources"]["gfs"] = False
+    ins = cells[cells["inside_city"].astype(bool)]
+    F, meta["sources"]["gfs"] = gfs_future(raw, key, starts, (float(ins["nx"].mean()), float(ins["ny"].mean())))
+    future = np.broadcast_to(F[..., None, None], (T, 3, len(FUTURE), H, W)).copy()
     return dict(dates=starts, dyn=dyn, static=static_maps(raw, key, cells, spec), future=future, wind=wind,
                 damped=dp, y=y, w=w, city=code, meta=meta, train=train)
 
@@ -350,6 +472,13 @@ def apply_and_save(c, sc, path):
     for n in STANDARDISE:
         m, s = sc[n]
         dyn[n] = np.clip((dyn[n] - m) / s, -5, 5)
+        if n in ("albedo", "aod"):                                   # per-cell maps: sea cells stay 0
+            dyn[n] = np.where(c["static"][-1] > 0.5, dyn[n], 0)
+    fut = c["future"]
+    avail = fut[:, :, FUTURE.index("f_available")] > 0
+    for f, n in (("f_t2m", "t2m"), ("f_rh", "rh"), ("f_wind", "wind_speed"), ("f_solar", "solar")):
+        m, s = sc[n]; i = FUTURE.index(f)
+        fut[:, :, i] = np.where(avail, np.clip((fut[:, :, i] - m) / s, -5, 5), 0)
     static = c["static"].copy()
     for n in STANDARDISE_STATIC:
         m, s = sc["static_" + n]; i = STATIC.index(n)

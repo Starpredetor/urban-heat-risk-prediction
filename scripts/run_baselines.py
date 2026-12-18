@@ -25,6 +25,10 @@ from src.channels import DYNAMIC, STATIC, T_IN
 TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]
 LAGS = ["anom_aqua_day", "anom_aqua_night", "mask_aqua_day", "mask_aqua_night"]
 NOW = ["stale_aqua_day", "stale_aqua_night", "doy_sin", "doy_cos", "season_day", "season_night"]
+# same weather, surface and coastal inputs HeatNet gets, so the comparison is fair (Track B also adds GFS)
+EXTRA = ["ndvi", "ndbi", "ndwi", "albedo", "aod", "landsat_age", "t2m", "rh", "wind_speed", "rain_log1p",
+         "soil_moisture", "solar", "cloud", "blh", "onshore_day", "onshore_night", "sea_breeze", "land_sea_dt"]
+TRACK = "B"
 
 
 def features(c, t):
@@ -35,6 +39,9 @@ def features(c, t):
     cols += [d[t, DYNAMIC.index(n)] for n in NOW]
     cols += [c["damped"][t, k] for k in range(6)]
     cols += [c["static"][i] for i in range(len(STATIC))]
+    cols += [d[t, DYNAMIC.index(n)] for n in EXTRA]
+    if TRACK == "B":                                           # GFS for horizons 1-2 (horizon 3 is never available)
+        cols += [np.broadcast_to(c["future"][t, h, k], d.shape[2:]) for h in (0, 1) for k in range(c["future"].shape[2])]
     return np.stack([np.asarray(x, "float32").ravel() for x in cols], 1)
 
 
@@ -70,11 +77,13 @@ def main():
     ap.add_argument("--max-rows", type=int, default=1_500_000, help="training rows sampled for LightGBM")
     a = ap.parse_args()
     cfg = yaml.safe_load(Path(a.config).read_text())
+    global TRACK
+    TRACK = cfg.get("track", "B")
     cities = cfg["data"]["cities"]
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
     cubes, dates = load_cubes(a.cubes or cfg["data"]["cubes"], cities)
     for c in cubes.values():
-        c["dyn"] = c["dyn"].astype("float32")
+        c["dyn"] = c["dyn"].astype("float32"); c["future"] = c["future"].astype("float32")
     tr = {n: split_times(dates[n], cfg["data"]["train_years"]) for n in cubes}
     va = {n: split_times(dates[n], cfg["data"]["val_years"]) for n in cubes}
     rng = np.random.default_rng(0)

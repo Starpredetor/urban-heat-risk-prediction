@@ -1,7 +1,7 @@
-# Pilot on the laptop GPU: Mumbai, Kochi, Kolkata (coastal 8 km, coastal 5 km, transitional 79 km), LST and static inputs only (no weather, no GFS),
+# Pilot on the laptop GPU: Mumbai, Kochi, Kolkata (coastal 8 km, coastal 5 km, transitional 79 km), all downloaded inputs incl. weather and GFS,
 # short schedule. Tests the whole pipeline on real data; not a result for the paper.
 name: pilot
-track: A                       # no forecast weather downloaded yet
+track: B                       # GFS forecast inputs (A = past data only)
 model: {variant: M4, channels: 48, dropout: 0.15}
 data:
   cubes: data/cubes

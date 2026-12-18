@@ -3,6 +3,7 @@ import json
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pytest
 
 from src import cube
@@ -83,3 +84,33 @@ def test_targets_shift_and_no_leakage(tmp_path, kochi):
         assert np.array_equal(A["dyn"][n][:t - 2], B["dyn"][n][:t - 2]), n
     assert np.array_equal(A["damped"][:t - 2], B["damped"][:t - 2])
     assert A["w"][:, 0][~(A["static"][-1] > 0.5)[None].repeat(len(A["dates"]), 0)].max() == 0   # sea never weighted
+
+
+def test_era5_land_windows_keep_values(tmp_path):
+    """Regression: the hourly table once re-aligned to a time index and came out all NaN."""
+    starts = cube.windows((2019, 2019))[:2]
+    t = pd.date_range("2019-01-01", periods=16 * 24, freq="h")
+    d = pd.DataFrame({"t": t.strftime("%Y-%m-%dT%H:%M"), "temperature_2m": 300.0, "dewpoint_temperature_2m": 295.0,
+                      "u_component_of_wind_10m": 3.0, "v_component_of_wind_10m": -1.0,
+                      "total_precipitation_hourly": 0.001, "volumetric_soil_water_layer_1": 0.3,
+                      "surface_solar_radiation_downwards_hourly": 3600.0 * 200})
+    f = tmp_path / "table" / "era5_land" / "x" / "2019-01.csv.gz"; f.parent.mkdir(parents=True)
+    d.to_csv(f, index=False)
+    w = cube.era5_windows(tmp_path, "x", starts, 73.0)
+    assert w["t2m"].round(2).tolist() == [26.85, 26.85] and w["u_day"].tolist() == [3.0, 3.0]
+    assert w["solar"].round(1).tolist() == [200.0, 200.0] and w["rain_log1p"].round(3).iloc[0] == round(np.log1p(24 * 1.0), 3)
+
+
+def test_gfs_uses_only_runs_issued_by_the_forecast_date(tmp_path):
+    starts = cube.windows((2019, 2019))[:3]
+    runs = pd.date_range("2019-01-01", "2019-01-24", freq="D")
+    cols = {f"{v}_{s}": 1.0 for v in cube.GFS_COLS.values() for s in ("d1_8", "d9_16")}
+    d = pd.DataFrame([{"run": r.strftime("%Y-%m-%dT00:00"), "n_d1_8": 32, "n_d9_16": 32, **cols} for r in runs])
+    d["temperature_2m_above_ground_d1_8"] = np.arange(len(runs), dtype=float)      # value = day of the run
+    f = tmp_path / "table" / "gfs" / "x" / "2019-01.csv.gz"; f.parent.mkdir(parents=True)
+    d.to_csv(f, index=False)
+    F, ok = cube.gfs_future(tmp_path, "x", starts, (1.0, 0.0))
+    from src.channels import FUTURE
+    i = FUTURE.index("f_t2m")
+    assert ok and F[0, 0, i] == 7 and F[1, 0, i] == 15                 # runs of 8 and 16 Jan: last day of windows 0, 1
+    assert (F[:, 2, FUTURE.index("f_available")] == 0).all()           # no GFS beyond 16 days
