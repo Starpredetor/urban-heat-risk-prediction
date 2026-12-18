@@ -63,7 +63,7 @@ BOOKS = {
         ("md", head("01: Phase 2 check: catalogue, cost, Hyderabad land mask", "uhi-raw-check")),
         ("py", setup("'uhi-raw-check'")),
         ("md", "## 1. Catalogue check\nPrints first date, last date, bands and scale of every ID. **Stops on any core mismatch:** send the table to Claude."),
-        ("py", "!python scripts/run_phase2.py catalogue --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py catalogue --out {OUT}"),
         ("md", "## 2. VIIRS scale check\nRaw `LST_1KM` should be Kelvin (about 280-340). If it is about 14,000-17,000 it is scaled; `src/download.py` handles both, this just confirms which."),
         ("py", """
 import ee
@@ -74,9 +74,9 @@ pt = ee.Geometry.Point([72.88, 19.10]).buffer(20000)
 print(img.select(['LST_1KM', 'QC', 'View_Time']).reduceRegion(ee.Reducer.percentile([5, 50, 95]), pt, 1000).getInfo())
 """),
         ("md", "## 3. Cost test: one year of Mumbai, all core data\nWrite down the wall time it prints, and the EECU-hours from the Cloud console (Earth Engine > Usage)."),
-        ("py", "!python scripts/run_phase2.py cost --city mumbai --year 2019 --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py cost --city mumbai --year 2019 --out {OUT}"),
         ("md", "## 4. Hyderabad final land mask (test-only city)"),
-        ("py", "!python scripts/run_phase2.py landmask --cities hyderabad\nfor f in ('hyderabad.gpkg', 'summary.csv'):\n    shutil.copy(f'data/grids/{f}', OUT)"),
+        ("py", "!python -u scripts/run_phase2.py landmask --cities hyderabad\nfor f in ('hyderabad.gpkg', 'summary.csv'):\n    shutil.copy(f'data/grids/{f}', OUT)"),
         ("md", "Send Claude: the catalogue table, the VIIRS numbers, the cost lines, and `hyderabad.gpkg` + `summary.csv` from the Output tab."),
     ],
     "02_download_lst": [
@@ -85,18 +85,18 @@ print(img.select(['LST_1KM', 'QC', 'View_Time']).reduceRegion(ee.Reducer.percent
          "dataset (`uhi-raw-aqua`, `uhi-raw-terra`, `uhi-raw-viirs`), because one Kaggle session keeps at most about 20 GB."),
         ("py", "SENSOR = 'aqua'   # 'aqua' (also downloads the official 8-day product), 'terra' or 'viirs'\nDATASETS = {'aqua': 'aqua aqua_8day', 'terra': 'terra', 'viirs': 'viirs_day viirs_night'}[SENSOR]"),
         ("py", setup("'uhi-raw-' + SENSOR")),
-        ("py", "!python scripts/run_phase2.py download --datasets {DATASETS} --out {OUT}"),
-        ("py", "!python scripts/run_phase2.py align --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py download --datasets {DATASETS} --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py align --out {OUT}"),
         ("md", "## Check by eye: one clear and one cloudy day for every city"),
         ("py", EYE),
     ],
     "03_download_weather_surface": [
         ("md", head("03: Phase 2: weather, GFS forecasts, surface and slow layers", "uhi-raw-other")),
         ("py", setup("'uhi-raw-other'")),
-        ("py", "!python scripts/run_phase2.py download --group static --out {OUT}"),
-        ("py", "!python scripts/run_phase2.py download --group weather --out {OUT}"),
-        ("py", "!python scripts/run_phase2.py download --group surface --out {OUT}"),
-        ("py", "!python scripts/run_phase2.py align --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py download --group static --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py download --group weather --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py download --group surface --out {OUT}"),
+        ("py", "!python -u scripts/run_phase2.py align --out {OUT}"),
         ("py", """
 import pandas as pd
 log = pd.read_csv(f'{OUT}/log.csv')

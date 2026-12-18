@@ -410,6 +410,7 @@ def check_catalogue(cat=None):
             r["ok"] = not problems
         except Exception as e:
             r.update(ok=False, problems=f"not readable: {str(e)[:200]}")
+        print(f"checked {key:14s} {'ok' if r.get('ok') else 'PROBLEM: ' + r.get('problems', '')}", flush=True)
         rows.append(r)
     return pd.DataFrame(rows)
 
