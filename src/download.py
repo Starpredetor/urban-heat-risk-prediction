@@ -373,6 +373,25 @@ def run(tasks, specs, out, max_parallel=4, log=print):
 
 # ---------- checks ----------
 
+def _date_span(col, d, pad=120):
+    """First and last image date, searched in windows of +-pad days: around the expected first date,
+    around the expected last date (or the last pad days if the dataset is still running)."""
+    today = dt.date.today()
+    f0 = dt.date.fromisoformat(d.get("first", "2000-01-01"))
+    l0 = dt.date.fromisoformat(d["last"]) if d.get("last") else today
+
+    def span(a, b):
+        return col.filterDate(str(a), str(b)).reduceColumns(ee.Reducer.minMax(), ["system:time_start"])
+
+    lo, hi = span(f0 - dt.timedelta(pad), f0 + dt.timedelta(pad)), span(l0 - dt.timedelta(pad), min(l0 + dt.timedelta(pad), today + dt.timedelta(1)))
+    fmt = lambda v: ee.Algorithms.If(v, ee.Date(v).format("YYYY-MM-dd"), None)
+    out = ee.Dictionary({"first": fmt(lo.get("min")), "last": fmt(hi.get("max")),
+                         "before_first": col.filterDate("1900-01-01", str(f0 - dt.timedelta(pad))).limit(1).size()}).getInfo()
+    if out.pop("before_first"):
+        out["first"] = f"before {f0 - dt.timedelta(pad)}"
+    return out
+
+
 def check_catalogue(cat=None):
     """First/last date, bands and nominal scale of every ID, compared with what the plan expects."""
     rows = []
@@ -387,10 +406,8 @@ def check_catalogue(cat=None):
                 got = ee.Dictionary({"bands": one.bandNames(), "scale": one.select(0).projection().nominalScale()}).getInfo()
                 if info.get("startTime") and info.get("endTime"):          # catalogue metadata: fast
                     got["first"], got["last"] = info["startTime"][:10], info["endTime"][:10]
-                else:                                                       # slow fallback: sort the collection
-                    span = col.reduceColumns(ee.Reducer.minMax(), ["system:time_start"])
-                    got.update(ee.Dictionary({"first": ee.Date(span.get("min")).format("YYYY-MM-dd"),
-                                              "last": ee.Date(span.get("max")).format("YYYY-MM-dd")}).getInfo())
+                else:   # no metadata: look only near the expected start and in the last months (a full scan takes hours)
+                    got.update(_date_span(col, d))
             else:
                 img = ee.Image(d["id"])
                 got = ee.Dictionary({"bands": img.bandNames(), "scale": img.select(0).projection().nominalScale()}).getInfo()
@@ -402,7 +419,7 @@ def check_catalogue(cat=None):
                 need |= {"SR_B3", "SR_B4", "SR_B5", "SR_B6", "QA_PIXEL"}
             missing = sorted(need - set(got["bands"]))
             problems = [f"missing bands {missing}"] if missing else []
-            if got.get("first") and d.get("first") and got["first"] > d["first"]:
+            if got.get("first") and got["first"][0].isdigit() and d.get("first") and got["first"] > d["first"]:
                 problems.append(f"starts {got['first']}, plan expects {d['first']}")
             if got.get("last") and d.get("last") and got["last"] < d["last"]:
                 problems.append(f"ends {got['last']}, plan expects {d['last']}")

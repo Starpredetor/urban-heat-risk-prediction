@@ -51,7 +51,7 @@ surface:
   landsat9:   {id: LANDSAT/LC09/C02/T1_L2, kind: stack, landsat: true, first: "2021-10-31", tier: core}
 
 static:
-  dem:        {id: COPERNICUS/DEM/GLO30, kind: static, bands: [DEM], mosaic: true, tier: core}
+  dem:        {id: COPERNICUS/DEM/GLO30_2024_1, kind: static, bands: [DEM], mosaic: true, tier: core}
   water:      {id: JRC/GSW1_4/GlobalSurfaceWater, kind: static, bands: [occurrence], tier: core}
   dynamic_world: {id: GOOGLE/DYNAMICWORLD/V1, kind: static, yearly: true, first: "2015-06-27",
                   bands: [water, trees, grass, flooded_vegetation, crops, shrub_and_scrub, built, bare], tier: core}
