@@ -1,5 +1,5 @@
 # Phase 2 catalogue (master plan: "Complete data catalogue" and "Exact recipe 1").
-# kind decides how src/download.py reads it:
+# kind decides how urban_heat/data/download.py reads it:
 #   lst_daily  one multi-band image per city, sensor, day/night and month, on the 1 km grid
 #   stack      a time-varying grid layer, averaged into the 46 8-day windows of each year
 #   static     one grid read (per epoch / year where `epochs` or `yearly` is set)
