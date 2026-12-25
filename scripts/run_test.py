@@ -68,7 +68,8 @@ def main():
     nets = load_ensemble(cfg, runs, device)
     say(f"  {len(nets)} seeds: {seeds}")
     for n, c in cubes.items():
-        add("heatnet", n, test[n], lambda t, c=c: predict(nets, c, t, device)[0].mean(0))
+        maps = dict(zip(test[n], predict(nets, c, test[n], device)[0].mean(0)))
+        add("heatnet", n, test[n], lambda t, maps=maps: maps[t])
 
     say("step 3/5: climatology, persistence, damped persistence")
     for n, c in cubes.items():
