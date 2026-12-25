@@ -47,7 +47,7 @@ def core(group=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["catalogue", "cost", "download", "align", "landmask", "status"])
-    ap.add_argument("--out", default="/kaggle/working/uhi-raw" if Path("/kaggle").exists() else str(DATA / "raw"))
+    ap.add_argument("--out", default="/kaggle/working/uhi-raw" if Path("/kaggle/input").exists() else str(DATA / "raw"))
     ap.add_argument("--cities", nargs="+", default=None)
     ap.add_argument("--datasets", nargs="+", default=None)
     ap.add_argument("--group", choices=GROUPS)

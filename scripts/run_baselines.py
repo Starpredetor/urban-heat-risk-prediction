@@ -9,12 +9,13 @@ Writes runs/baselines_<name>.csv.
 """
 import argparse
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from urban_heat.channels import TARGETS
-from urban_heat.config import ROOT, experiment
+from urban_heat.config import experiment
 from urban_heat.data.dataset import load_cubes, split_times
 from urban_heat.evaluation.metrics import table_skill
 from urban_heat.models import gbm
@@ -23,7 +24,7 @@ from urban_heat.models import gbm
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--cubes")
+    ap.add_argument("--cubes"); ap.add_argument("--runs", default="runs", help="where the results and the LightGBM models go")
     ap.add_argument("--max-rows", type=int, default=gbm.MAX_ROWS, help="training rows sampled for LightGBM")
     a = ap.parse_args()
     cfg = experiment(a.config, a.cubes)
@@ -39,7 +40,7 @@ def main():
     i0 = gbm.feature_names(cfg["track"]).index(f"damped_{TARGETS[0]}")
     pred = {"climatology": np.zeros_like(Yv), "persistence": gbm.persistence_table(cubes, va), "damped_persistence": Xv[:, i0:i0 + 6]}
     say("step 3/4: LightGBM")
-    runs = ROOT / cfg.get("out", "runs")
+    runs = Path(a.runs)
     pred["lightgbm"] = gbm.predict(gbm.load_or_fit(cfg, runs, cubes, tr, say, a.max_rows), Xv)
     res = {m: table_skill(p, Yv, Wv, Cv) for m, p in pred.items()}
 
