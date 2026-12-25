@@ -30,14 +30,6 @@ class GridSpec:
         from affine import Affine
         return Affine(self.cell, 0, self.x0, 0, -self.cell, self.y1)
 
-    @property
-    def xs(self):
-        return self.x0 + self.cell * (np.arange(self.width) + 0.5)
-
-    @property
-    def ys(self):
-        return self.y1 - self.cell * (np.arange(self.height) + 0.5)
-
     def ee_grid(self):
         """The `grid` argument of ee.data.computePixels."""
         return {"dimensions": {"width": self.width, "height": self.height},

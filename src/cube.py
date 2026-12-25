@@ -13,14 +13,13 @@ Index t is the forecast date: inputs use windows t-7..t, targets t+1..t+3.
 Missing sources give zero channels with mask 0 (LST) or are simply zero (others); scalers.json lists which.
 """
 import datetime as dt
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .channels import DYNAMIC, FUTURE, SENSORS, STATIC
-from .config import city, city_names
+from .config import city_names
 
 TRAIN = (2003, 2019)
 CAP = 120.0                    # staleness cap, days
@@ -334,14 +333,6 @@ def gfs_future(raw, key, starts, normal):
 
 # ---------- static maps ----------
 
-def _static(raw, name, key, band=None):
-    files = sorted(Path(raw).glob(f"static/{name}/{key}/*.npz"))
-    if not files:
-        return None, None
-    z = np.load(files[-1] if band != "first" else files[0])
-    return z, files
-
-
 def static_maps(raw, key, cells, spec, year=2015):
     """13 fixed maps. Built layers use the GHSL epoch at or before `year`; land cover the year before."""
     H, W = spec.height, spec.width
@@ -378,7 +369,7 @@ def _to_grid(cells, col, H, W, fill=0.0):
 # ---------- one city ----------
 
 def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, log=None):
-    """Unscaled cube for one city (scaling needs all cities, see scale_cubes)."""
+    """Unscaled cube for one city (scaling needs all cities, see scalers)."""
     H, W = spec.height, spec.width
     starts = windows(years)
     T = len(starts)

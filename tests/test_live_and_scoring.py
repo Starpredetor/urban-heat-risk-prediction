@@ -4,7 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pytest
 
@@ -12,7 +11,7 @@ pytest.importorskip("torch")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts")); sys.path.insert(0, str(ROOT / "tests"))
 from src import cube  # noqa: E402
-from src.channels import DYNAMIC, STATIC, T_IN  # noqa: E402
+from src.channels import DYNAMIC, STATIC  # noqa: E402
 from src.config import DATA  # noqa: E402
 from src.grid import GridSpec  # noqa: E402
 
@@ -57,6 +56,7 @@ def test_cubes_built_with_given_scalers_use_them_unchanged(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "scripts/run_phase3.py"), "--cities", "kochi", "--raw", str(tmp_path / "raw"),
                     "--out", str(tmp_path / "out"), "--years", "2018", "2019", "--scalers", str(f)], check=True, capture_output=True)
     assert json.loads((tmp_path / "out" / "scalers.json").read_text())["scalers"] == frozen
+    assert not (tmp_path / "out" / "_tmp_links").exists()       # temporary links are cleaned up
     z = np.load(tmp_path / "out" / "kochi.npz")
     land = z["static"][STATIC.index("land")] > 0.5
     season = z["dyn"][:, DYNAMIC.index("season_day")].astype("float32")[:, land] * 20 + 10
