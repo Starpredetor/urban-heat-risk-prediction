@@ -70,6 +70,10 @@ Also document or fix: 2015-era land cover and built-up maps are used for 2003 on
 
 ## Phase 3. Professional structure
 
+**Done 26 Dec 2026.** Differences from the sketch below: shared code is in `models/ensemble.py` (loading and predicting), `models/gbm.py` and
+`data/dataset.py`; `config/` kept its name; the live update stayed a script; exact versions are in `requirements-lock.txt`. The slow
+tests kept their size and are marked `slow` instead, so CI skips them.
+
 ```
 pyproject.toml            package, pinned dependencies, ruff and pytest settings
 src/urban_heat/

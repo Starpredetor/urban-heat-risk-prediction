@@ -23,7 +23,7 @@ So the plan is built around running many small jobs reliably, two at a time, wit
 
 1. **Now:** Phase 1 notebook `00_*` on Kaggle CPU (final land mask). Then Phase 2 downloads (CPU, Earth Engine).
 2. Phases 3-6 on Kaggle CPU produce the private dataset `uhi-cubes` with one `cubes/<city>.npz` per city
-   (arrays listed at the top of `src/train.py`, plus `dates`).
+   (arrays listed at the top of `src/urban_heat/train.py`, plus `dates`).
 3. Phase 7 LightGBM baselines on CPU: the score to beat, and the Track A vs B decision, before any GPU hours.
 4. Phase 8: speed test on GPU, then fix the experiment budget and write it in `DECISIONS.md`.
 5. Phases 9-12: the runs in the table above, on GPU.

@@ -10,9 +10,10 @@ Private until IP is filed (see `docs/IPR.md`).
 3. `docs/DECISIONS.md`: dated decisions that override earlier plans.
 4. `docs/spec/SRS_v2_build_plan.md` (11 Dec): earlier build plan; where it differs, the docx wins.
 
-    pip install -r requirements.txt
-    pytest -q                                                   # all tests
-    python scripts/run_phase1.py                                # grids, masks, blocks, ward weights
+    pip install -e ".[app,explain,maps,dev]"                    # GPU: install torch from pytorch.org first
+    pytest -q -m "not slow"                                     # fast tests; plain `pytest -q` also trains tiny models
+    ruff check .                                                # lint; both run on every push (.github/workflows/tests.yml)
+    python scripts/build_grids.py                               # grids, masks, blocks, ward weights
     python scripts/run_train.py --config config/experiments/smoke.yaml --synthetic   # training speed test
 
 ## Status (25 Dec 2026)
@@ -22,7 +23,7 @@ Private until IP is filed (see `docs/IPR.md`).
 | 0 Setup, protocol, IPR | Drafted. Supervisor approval and IPR meeting pending |
 | 1 Boundaries and grids | **Done.** Final JRC land mask merged (17 Dec) |
 | 2 Download | **Done** for Mumbai, Kochi, Kolkata (all sources); Aqua also for Navi Mumbai and Chennai |
-| 3-4, 6 Cubes, features, splits | **Done** (`src/cube.py`, `scripts/run_phase3.py`; leakage tests in `tests/test_cube.py`) |
+| 3-4, 6 Cubes, features, splits | **Done** (`src/urban_heat/data/cube.py`, `scripts/build_cubes.py`; leakage tests in `tests/test_cube.py`) |
 | 5 Historical atlas | **Code done** (`scripts/run_atlas.py`) |
 | 7 Baselines | **Done** (`scripts/run_baselines.py`) |
 | 8 Model and training | **Done**: `main3` (Mumbai, Kochi, Kolkata; M4, Track B), 3 seeds trained on the laptop |
@@ -43,18 +44,20 @@ See `docs/TRAINING.md` for how and where training runs.
 |---|---|
 | `config/cities.yaml` | the 8 training cities and Hyderabad (role: test_only) |
 | `config/datasets.yaml` | every Earth Engine dataset, its kind, dates and role (Phase 2) |
-| `src/download.py` | grid-exact downloads, restart log, retries (Phase 2) |
 | `config/experiments/*.yaml` | `main3` (the reported 3-city study, also used for every ablation variant), `pilot` (short development run), `final` (all 8 cities), `smoke` (speed test) |
-| `src/cube.py`, `scripts/run_phase3.py` | raw downloads to training cubes (`data/cubes`) and live cubes (`data/cubes_live`) |
-| `src/hotspots.py`, `src/bootstrap.py` | Gi* hotspots and uncertainty; block bootstrap for intervals |
+| `src/urban_heat/` | the installed package; everything below without a folder lives here |
+| `channels.py`, `config.py` | the exact ordered model inputs (58 dynamic, 13 static, 8 forecast) and the six targets; cities, paths, experiment files |
+| `data/download.py`, `data/ee_io.py` | grid-exact downloads with restart log and retries; Earth Engine reads, MODIS masking, JRC water |
+| `data/grid.py`, `data/coast.py`, `data/boundaries.py` | 1 km grid (`grid_spec(city)` is the contract for every raster); distance and direction to the open sea; city and ward outlines |
+| `data/cube.py` | raw downloads to training cubes (`data/cubes`) and live cubes (`data/cubes_live`) |
+| `data/dataset.py` | loading cubes, the train/validation/test split, tracks and the shuffled-wind control |
+| `models/heatnet.py`, `models/ensemble.py` | the network and every experiment variant; loading its trained seeds and predicting (the only place inputs are assembled) |
+| `models/gbm.py` | persistence and LightGBM; trained once, saved in `runs/lightgbm_*`, retrained only if cubes, features or settings change |
+| `losses.py`, `train.py` | losses and the resumable training loop |
+| `evaluation/` | skill (`metrics.py`), block bootstrap (`bootstrap.py`), Gi* hotspots and uncertainty (`hotspots.py`) |
+| `scripts/` | one command per step: `build_grids`, `download_data`, `build_cubes`, then `run_*` |
+| `requirements-lock.txt` | exact versions behind the reported results |
 | `app/streamlit_app.py` | the dashboard; reads `data/live` and `runs` only |
-| `src/grid.py` | 1 km grid; `grid_spec(city)` is the contract for every raster |
-| `src/coast.py` | distance and direction to the open sea |
-| `src/ee_io.py` | Earth Engine reads, MODIS masking, JRC water |
-| `src/channels.py` | the exact ordered list of model inputs (58 dynamic, 13 static, 8 forecast) |
-| `src/models/heatnet.py` | the network and every experiment variant |
-| `src/losses.py`, `src/train.py` | losses and the resumable training loop |
-| `scripts/run_phaseN.py`, `scripts/run_train.py` | one command per step |
 | `notebooks/` | one Kaggle notebook per step (00 setup, 01-03 downloads, 09 training; others to come) |
 | `data/` | grids, masks, blocks, ward weights, boundaries (small, committed). Raw data and cubes live in private Kaggle datasets |
 | `docs/` | NOVELTY, PROTOCOL, IPR, DECISIONS, TRAINING, `spec/` |
