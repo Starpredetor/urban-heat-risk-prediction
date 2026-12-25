@@ -1,11 +1,8 @@
 """Phase 5 and 12 statistics on made-up data with known answers."""
-import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from src.hotspots import gi_star, reliability
+from urban_heat.evaluation.hotspots import gi_star, reliability
 
 
 def test_gi_star_finds_a_planted_hot_block_and_nothing_in_noise():

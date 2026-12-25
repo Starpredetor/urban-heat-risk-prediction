@@ -9,11 +9,10 @@ import pytest
 
 pytest.importorskip("torch")
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts")); sys.path.insert(0, str(ROOT / "tests"))
-from src import cube  # noqa: E402
-from src.channels import DYNAMIC, STATIC  # noqa: E402
-from src.config import DATA  # noqa: E402
-from src.grid import GridSpec  # noqa: E402
+from urban_heat.data import cube  # noqa: E402
+from urban_heat.channels import DYNAMIC, STATIC  # noqa: E402
+from urban_heat.config import DATA  # noqa: E402
+from urban_heat.data.grid import GridSpec  # noqa: E402
 
 D = np.datetime64
 
@@ -29,8 +28,11 @@ def test_target_window_follows_the_official_windows_across_new_year():
 
 # ---------- the live update must not touch the training cubes or refit the scalers ----------
 
-def test_live_update_builds_apart_from_training_with_frozen_scalers(monkeypatch):
+def test_live_update_builds_apart_from_training_with_frozen_scalers(tmp_path, monkeypatch):
     import run_update as ru
+    assert ru.TRAIN_CUBES.resolve() == (DATA / "cubes").resolve()
+    (tmp_path / "scalers.json").write_text("{}")                # the real one is not in Git
+    monkeypatch.setattr(ru, "TRAIN_CUBES", tmp_path)
     seen = []
 
     def fake_sh(cmd):
@@ -42,8 +44,8 @@ def test_live_update_builds_apart_from_training_with_frozen_scalers(monkeypatch)
     with pytest.raises(SystemExit):
         ru.main()
     cmd = seen[0]; arg = lambda k: Path(cmd[cmd.index(k) + 1]).resolve()
-    assert arg("--out") != (DATA / "cubes").resolve()
-    assert arg("--scalers") == (DATA / "cubes" / "scalers.json").resolve()
+    assert arg("--out") not in ((DATA / "cubes").resolve(), tmp_path.resolve())
+    assert arg("--scalers") == (tmp_path / "scalers.json").resolve()
 
 
 def test_cubes_built_with_given_scalers_use_them_unchanged(tmp_path):
@@ -53,7 +55,7 @@ def test_cubes_built_with_given_scalers_use_them_unchanged(tmp_path):
     names = cube.STANDARDISE + ["static_" + n for n in cube.STANDARDISE_STATIC]
     frozen = {n: [1.0, 2.0] for n in names}; frozen["season_day"] = [10.0, 20.0]
     f = tmp_path / "scalers.json"; f.write_text(json.dumps({"scalers": frozen}))
-    subprocess.run([sys.executable, str(ROOT / "scripts/run_phase3.py"), "--cities", "kochi", "--raw", str(tmp_path / "raw"),
+    subprocess.run([sys.executable, str(ROOT / "scripts/build_cubes.py"), "--cities", "kochi", "--raw", str(tmp_path / "raw"),
                     "--out", str(tmp_path / "out"), "--years", "2018", "2019", "--scalers", str(f)], check=True, capture_output=True)
     assert json.loads((tmp_path / "out" / "scalers.json").read_text())["scalers"] == frozen
     assert not (tmp_path / "out" / "_tmp_links").exists()       # temporary links are cleaned up
@@ -74,22 +76,22 @@ def test_gap_fill_mean_ignores_later_years():
 # ---------- persistence, uncertainty, bootstrap ----------
 
 def test_persistence_is_the_last_seen_anomaly():
-    import run_baselines as rb
+    from urban_heat.models import gbm
     dyn = np.zeros((4, len(DYNAMIC), 1, 1), "float32")
     dyn[1, DYNAMIC.index("anom_aqua_day")] = 2 / cube.ANOM_SCALE; dyn[1, DYNAMIC.index("mask_aqua_day")] = 1
-    p = rb.persistence({"dyn": dyn})                              # seen in window 1 only, then cloudy
+    p = gbm.persistence({"dyn": dyn})                              # seen in window 1 only, then cloudy
     assert p.shape == (4, 6, 1, 1)
     assert np.allclose(p[:, 0, 0, 0], [0, 2, 2, 2], atol=1e-5) and not p[:, 3:].any()
 
 
 def test_total_uncertainty_adds_ensemble_spread_and_model_sigma():
-    from src.hotspots import total_sd
+    from urban_heat.evaluation.hotspots import total_sd
     mean = np.array([[0.0], [2.0]]); sigma = np.array([[2.0], [2.0]])        # spread 1, sigma 2
     assert total_sd(mean, sigma)[0] == pytest.approx(5 ** 0.5)
 
 
 def test_block_bootstrap_can_draw_every_date():
-    from src.bootstrap import block_draw
+    from urban_heat.evaluation.bootstrap import block_draw
     rng = np.random.default_rng(0)
     draws = [block_draw(rng, 20, 6) for _ in range(500)]
     assert all(len(d) == 20 for d in draws)
@@ -115,3 +117,37 @@ def test_report_includes_the_ablation(tmp_path):
     text = ablation_section(tmp_path, [2022, 2026])
     assert "2022-2026" in text and "staleness gate" in text and "-0.004" in text
     assert ablation_section(tmp_path / "none", [2022, 2026]) == ""
+
+
+# ---------- saved LightGBM models ----------
+
+def _tiny(tmp_path):
+    from urban_heat.channels import FUTURE
+    r = np.random.default_rng(0); T, H, W = 60, 12, 12
+    c = dict(dyn=r.normal(size=(T, len(DYNAMIC), H, W)).astype("float32"), static=np.ones((len(STATIC), H, W), "float32"),
+             future=np.zeros((T, 3, len(FUTURE), H, W), "float32"), damped=np.zeros((T, 6, H, W), "float32"),
+             y=r.normal(size=(T, 6, H, W)).astype("float32"), w=np.ones((T, 6, H, W), "float32"))
+    (tmp_path / "kochi.npz").write_bytes(b"x")
+    return {"name": "t", "track": "B", "data": {"cubes": str(tmp_path)}}, {"kochi": c}, {"kochi": np.arange(7, 50)}
+
+
+def test_feature_names_match_the_feature_table(tmp_path):
+    from urban_heat.models import gbm
+    cfg, cubes, _ = _tiny(tmp_path)
+    for track in "AB":
+        assert gbm.features(cubes["kochi"], 10, track).shape[1] == len(gbm.feature_names(track))
+
+
+@pytest.mark.slow
+def test_lightgbm_models_are_reused_until_the_cubes_change(tmp_path, monkeypatch):
+    from urban_heat.models import gbm
+    cfg, cubes, times = _tiny(tmp_path); X = gbm.features(cubes["kochi"], 10, "B")
+    first = gbm.predict(gbm.load_or_fit(cfg, tmp_path, cubes, times), X)
+
+    def no_training(*a):
+        raise RuntimeError("trained again")
+    monkeypatch.setattr(gbm, "fit", no_training)
+    assert np.allclose(gbm.predict(gbm.load_or_fit(cfg, tmp_path, cubes, times), X), first, atol=1e-6)
+    (tmp_path / "kochi.npz").write_bytes(b"new cube")
+    with pytest.raises(RuntimeError, match="trained again"):
+        gbm.load_or_fit(cfg, tmp_path, cubes, times)

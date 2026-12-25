@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import cube
-from src.channels import DYNAMIC
-from src.config import DATA
-from src.grid import GridSpec
+from urban_heat.data import cube
+from urban_heat.channels import DYNAMIC
+from urban_heat.config import DATA
+from urban_heat.data.grid import GridSpec
 
 D = np.datetime64
 
@@ -74,7 +74,6 @@ def test_targets_shift_and_no_leakage(tmp_path, kochi):
     fake_raw(tmp_path / "b", sp, years, bump_after=D("2020-06-01"))
     A = cube.build_city(tmp_path / "a", "kochi", cells, sp, years, 3)
     B = cube.build_city(tmp_path / "b", "kochi", cells, sp, years, 3)
-    i = DYNAMIC.index("anom_aqua_day")
     t = int(np.flatnonzero(A["dates"] < D("2020-06-01"))[-1])   # last window before the change
     # targets are the next windows' anomalies
     assert np.allclose(A["y"][t - 5, 0], np.nan_to_num(A["dyn"]["anom_aqua_day"][t - 4] * cube.ANOM_SCALE), atol=1e-4)
@@ -110,7 +109,7 @@ def test_gfs_uses_only_runs_issued_by_the_forecast_date(tmp_path):
     f = tmp_path / "table" / "gfs" / "x" / "2019-01.csv.gz"; f.parent.mkdir(parents=True)
     d.to_csv(f, index=False)
     F, ok = cube.gfs_future(tmp_path, "x", starts, (1.0, 0.0))
-    from src.channels import FUTURE
+    from urban_heat.channels import FUTURE
     i = FUTURE.index("f_t2m")
     assert ok and F[0, 0, i] == 7 and F[1, 0, i] == 15                 # runs of 8 and 16 Jan: last day of windows 0, 1
     assert (F[:, 2, FUTURE.index("f_available")] == 0).all()           # no GFS beyond 16 days

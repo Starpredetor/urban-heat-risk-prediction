@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 import rasterio
 
-from src.config import DATA, city, city_names
-from src.grid import GridSpec
+from urban_heat.config import DATA, city, city_names
+from urban_heat.data.grid import GridSpec
 
 CITIES = city_names()
 

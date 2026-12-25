@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import download as dl
-from src.config import DATA, city_names
-from src.grid import GridSpec
+from urban_heat.data import download as dl
+from urban_heat.config import DATA, city_names
+from urban_heat.data.grid import GridSpec
 
 
 def test_windows_match_the_official_8_day_product():
@@ -93,7 +93,7 @@ def test_hyderabad_is_test_only():
 
 def test_period_fetched_before_it_ended_is_refetched(tmp_path):
     import datetime as dt
-    from src.download import RunLog, Task
+    from urban_heat.data.download import RunLog, Task
     t = Task("kochi", "era5_land", "box_hourly", "", dt.date(2026, 12, 1), dt.date(2027, 1, 1), "2026-12")
     t.path(tmp_path).parent.mkdir(parents=True); t.path(tmp_path).write_text("x")
     rl = RunLog(tmp_path)

@@ -4,10 +4,10 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from src.channels import DYNAMIC, FUTURE, SENSORS, STATIC
-from src.losses import gaussian_crps, masked_huber
-from src.models.heatnet import VARIANTS, HeatNet, StalenessGate, UpwindAttention
-from src.train import CropSampler, TrainConfig, evaluate, fit
+from urban_heat.channels import DYNAMIC, FUTURE, SENSORS, STATIC
+from urban_heat.losses import gaussian_crps, masked_huber
+from urban_heat.models.heatnet import VARIANTS, HeatNet, StalenessGate, UpwindAttention
+from urban_heat.train import CropSampler, TrainConfig, evaluate, fit
 
 
 def inputs(B=2, H=24, W=24):
@@ -111,6 +111,7 @@ def test_flip_flips_the_wind():
     assert {float(s.one("a")[0][3][0, 0, 0, 0]) for _ in range(30)} == {3.0, -3.0}
 
 
+@pytest.mark.slow
 def test_training_learns_and_resumes(tmp_path):
     cubes = {"a": fake_cube(1), "b": fake_cube(2, seed=1)}
     tr, va = {k: np.arange(7, 60) for k in cubes}, {k: np.arange(71, 86) for k in cubes}

@@ -7,9 +7,9 @@ import pytest
 
 ee = pytest.importorskip("ee")
 
-from src import ee_io
-from src.config import DATA
-from src.grid import GridSpec
+from urban_heat.data import ee_io
+from urban_heat.config import DATA
+from urban_heat.data.grid import GridSpec
 
 
 @pytest.fixture()
