@@ -132,6 +132,21 @@ def season(beta, doy):
     return np.einsum("tk,hwk->thw", harmonics(doy), beta).astype("float32")
 
 
+def city_lst_quantiles(dyn, starts, land, sc, per):
+    """Percentiles 0..100 of a city's own observed Aqua LST (deg C, clear land cells, training years, per = day/night).
+
+    Gives each city its own sense of hot and cold: 38 deg C may be the 95th percentile in Mumbai but the 60th in Jaipur.
+    dyn is the scaled cube (T, C, H, W); LST = season * sd + mu + anomaly * ANOM_SCALE, as in run_update.
+    """
+    starts = np.asarray(starts)
+    tr = np.flatnonzero((starts >= np.datetime64(f"{TRAIN[0]}-01-01")) & (starts < np.datetime64(f"{TRAIN[1] + 1}-01-01")))
+    mu, sd = sc[f"season_{per}"]
+    seas = dyn[tr, DYNAMIC.index(f"season_{per}")] * sd + mu
+    lst = seas + dyn[tr, DYNAMIC.index(f"anom_aqua_{per}")] * ANOM_SCALE
+    seen = (dyn[tr, DYNAMIC.index(f"mask_aqua_{per}")] > 0) & land[None]
+    return np.percentile(lst[seen], np.arange(101)).astype("float32")
+
+
 # ---------- damped persistence ----------
 
 def last_seen_anomaly(anom):
