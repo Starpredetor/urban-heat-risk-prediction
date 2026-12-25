@@ -1,0 +1,7 @@
+# Text is stored with LF in Git whatever each machine's checkout uses.
+* text=auto
+*.gpkg binary
+*.tif binary
+*.npz binary
+*.docx binary
+*.png binary
