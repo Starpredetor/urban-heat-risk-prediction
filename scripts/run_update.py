@@ -6,7 +6,8 @@
    refetched; finished ones are skipped).
 2. Cubes: rebuilt from scratch (the normal season and scalers use 2003-2019 only, so the trained model stays valid).
 3. Forecast: the newest forecast date whose 8-day window is complete. Ensemble = every seed x 10 MC-dropout passes.
-   Per target (day/night x 8/16/24 days): mean LST, spread, hotspot probability (Gi* per member, calibrated on 2021).
+   Per target (day/night x 8/16/24 days): mean LST, spread, hotspot probability (Gi* per member, calibrated on 2021),
+   and heat_pct: forecast LST as a percentile of the city's own 2003-2019 LST (so hot/cold is judged per city).
 4. Writes data/live/<city>/forecast.npz, wards.csv (ward ranking) and meta.json; the dashboard reads only these.
 """
 import argparse
@@ -102,6 +103,8 @@ def main():
         H, W = land.shape
         lst_mean = np.zeros((6, H, W), "float32"); lst_sd = np.zeros_like(lst_mean); prob = np.zeros_like(lst_mean)
         targets = []
+        qs = {per: cube.city_lst_quantiles(c["dyn"], dates[n], land, sc, per) for per in ("day", "night")}
+        pct = np.zeros_like(lst_mean)                             # forecast LST as a percentile of this city's own history
         for k in range(6):
             h = k % 3 + 1; per = "day" if k < 3 else "night"
             mu, sd = sc[f"season_{per}"]
@@ -110,6 +113,7 @@ def main():
                 seas = c["dyn"][t + h - 46, DYNAMIC.index(f"season_{per}")] * sd + mu
             members = seas + mem[:, k]
             lst_mean[k], lst_sd[k] = members.mean(0), members.std(0)
+            pct[k] = np.interp(lst_mean[k], qs[per], np.arange(101))
             hot, _ = gi_star(members, land[None])
             p = hot.mean(0)
             prob[k] = np.interp(p, cal["x"], cal["y"]) if cal else p
@@ -125,6 +129,7 @@ def main():
         out = ROOT / "data" / "live" / n; out.mkdir(parents=True, exist_ok=True)
         lm = np.where(land, 1, np.nan)
         np.savez_compressed(out / "forecast.npz", lst_mean=lst_mean * lm, lst_sd=lst_sd * lm, hot_prob=prob * lm,
+                            heat_pct=pct * lm,
                             obs_day=obs["day"], obs_night=obs["night"], land=land)
         cells = gpd.read_file(ROOT / "data" / "grids" / f"{n}.gpkg")
         cells = cells[cells["inside_city"].astype(bool) & cells["land"].astype(bool) & cells["ward"].notna()]
@@ -132,12 +137,15 @@ def main():
         wd = pd.DataFrame({"ward": cells["ward"].values})
         for k in range(6):
             wd[f"lst_{TARGETS[k]}"] = lst_mean[k][r, cc]; wd[f"hot_{TARGETS[k]}"] = prob[k][r, cc]
+            wd[f"pct_{TARGETS[k]}"] = pct[k][r, cc]
         wards = wd.groupby("ward").mean().round(3)
         wards["cells"] = wd.groupby("ward").size()
         wards = wards.sort_values("hot_day_8d", ascending=False); wards.to_csv(out / "wards.csv")
         meta = {"city": n, "made_at": dt.datetime.now().isoformat(timespec="minutes"), "forecast_date": str(ends[t] - np.timedelta64(1, "D")),
                 "latest_window": str(dates[n][t]), "members": len(mem), "calibrated": cal is not None, "targets": targets,
-                "model": name}
+                "model": name,
+                "city_lst_deg_c": {per: {"p10": round(float(q[10]), 1), "p50": round(float(q[50]), 1),
+                                         "p90": round(float(q[90]), 1)} for per, q in qs.items()}}
         (out / "meta.json").write_text(json.dumps(meta, indent=1))
         top = wards.index[:3].tolist()
         say(f"  {n}: forecast from {meta['forecast_date']} | {len(mem)} members | hottest wards (day, 8 days): {top}")
