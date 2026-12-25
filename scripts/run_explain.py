@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from urban_heat.channels import DYNAMIC, SENSORS, STATIC, TARGETS, T_IN
+from urban_heat.channels import DYNAMIC, SENSORS, STATIC, TARGETS
 from urban_heat.config import ROOT, experiment
 from urban_heat.data.dataset import load_cubes, prepare, split_times
 from urban_heat.evaluation.metrics import skill as skill_score
@@ -92,16 +92,15 @@ def main():
         se = np.zeros(6); s0 = np.zeros(6)
         di = [DYNAMIC.index(n) for n in (spec or {}).get("dyn", [])]
         si = [STATIC.index(n) for n in (spec or {}).get("static", [])]
-        for i, t in enumerate(T):
-            dyn, st, fut, wind, dmp = window(c, t); dyn, st = dyn.copy(), st.copy()
-            if perm is not None:
-                u = T[perm[i]]                                   # inputs of another 2021 date for this group
-                if di: dyn[:, di] = c["dyn"][u - T_IN + 1:u + 1][:, di]
-                if si: st[si] = st[si][:, perm_cells[0], perm_cells[1]].reshape(st[si].shape)
-                if spec.get("future"): fut = c["future"][u]
-                if spec.get("wind"): wind = c["wind"][u]
-                if spec.get("damped"): dmp = c["damped"][u]
-            p = forward(nets, [dyn, st, fut, wind, dmp], c["city"], device)[0].mean(0)
+        dyn, st, fut, wind, dmp = window(c, T)
+        if perm is not None:                                       # inputs of another date of the same years for this group
+            d2, _, f2, w2, p2 = window(c, T[perm])
+            if di: dyn[:, :, di] = d2[:, :, di]
+            if si: st[:, si] = st[:, si][:, :, perm_cells[0], perm_cells[1]].reshape(st[:, si].shape)
+            if spec.get("future"): fut = f2
+            if spec.get("wind"): wind = w2
+            if spec.get("damped"): dmp = p2
+        for t, p in zip(T, forward(nets, [dyn, st, fut, wind, dmp], c["city"], device)[0].mean(0)):
             e = squared_errors(p, c["y"][t], c["w"][t]); se += e[0]; s0 += e[1]
         return skill_score(se, s0)
 

@@ -50,16 +50,17 @@ def main():
     have = {v: s for v in a.variants if (s := checkpoints(exp[v], runs))}
     say(f"variants with trained seeds: { {v: len(s) for v, s in have.items()} }")
     stats = {}                                                 # variant -> member (0 = seed mean, then each seed) -> city -> (se, s0)
+    loaded, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"])
     for i, v in enumerate(have, 1):
-        cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"])
-        cubes = prepare(cubes, dates, exp[v], 0)               # M5 shuffles wind here, exactly as in training
+        cubes = prepare({n: dict(c) for n, c in loaded.items()}, dates, exp[v], 0)               # M5 shuffles wind here, exactly as in training
         nets = load_ensemble(exp[v], runs, device)
         stats[v] = [{} for _ in range(len(nets) + 1)]
         for n, c in cubes.items():
             T = split_times(dates[n], a.years)
             err = np.zeros((len(nets) + 1, 2, len(T), 6))
+            every = predict(nets, c, T, device)[0]
             for j, t in enumerate(T):
-                ps = predict(nets, c, t, device)[0]
+                ps = every[:, j]
                 for m_, p in enumerate([ps.mean(0), *ps]):
                     err[m_, :, j] = squared_errors(p, c["y"][t], c["w"][t])
             for m_, e in enumerate(err):
