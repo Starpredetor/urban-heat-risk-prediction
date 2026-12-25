@@ -108,7 +108,23 @@ def fake_cube(city, T=90, H=30, W=28, seed=0):
 def test_flip_flips_the_wind():
     c = fake_cube(1); c["wind"][:] = 0; c["wind"][:, :, 0] = 3.0
     s = CropSampler({"a": c}, {"a": [20]}, TrainConfig(crop=16), np.random.default_rng(0))
-    assert {float(s.one("a")[0][3][0, 0, 0, 0]) for _ in range(30)} == {3.0, -3.0}
+    assert set(s.batch()[0][3][:, 0, 0, 0, 0].tolist()) == {3.0, -3.0}
+
+
+def test_crops_equal_plain_slicing():
+    """The batched cut must give exactly what slicing, flipping and turning the wind one crop at a time gives."""
+    cubes = {"a": fake_cube(1), "b": fake_cube(2, H=26, W=31, seed=1)}; times = {k: np.arange(7, 80) for k in cubes}
+    cfg = TrainConfig(crop=16, batch=33)
+    x, city = CropSampler(cubes, times, cfg, np.random.default_rng(5)).batch()
+    again = CropSampler(cubes, times, cfg, np.random.default_rng(5))
+    for n in range(cfg.batch):
+        name = "ab"[n % 2]; c = cubes[name]; t, i, j, flip_x, flip_y, hide, code = again.draw(name)
+        want = [c["dyn"][t - 7:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t], c["y"][t], c["w"][t]]
+        want = [a[..., i:i + 16, j:j + 16].copy() for a in want]
+        if flip_x: want = [a[..., ::-1].copy() for a in want]; want[3][:, 0] *= -1
+        if flip_y: want = [a[..., ::-1, :].copy() for a in want]; want[3][:, 1] *= -1
+        if hide: want[2][:] = 0
+        assert city[n] == code and all(np.array_equal(g[n].numpy(), a) for g, a in zip(x, want)), n
 
 
 @pytest.mark.slow
