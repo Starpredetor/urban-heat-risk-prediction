@@ -110,6 +110,19 @@ Not adopting Hydra, Beam, MLflow or Zarr: too heavy for three cities on one lapt
 
 ## Phase 4. Speed
 
+**Done 26 Dec 2026** (items 1 and 2, plus fewer GPU calls inside HeatNet). Measured on the laptop, same session, old -> new:
+
+| Step | Old | New |
+|---|---|---|
+| Cut one training batch | 185-191 ms | 31-38 ms |
+| One validation pass (108 dates) | 16-17 s | 0.8-1.0 s |
+| HeatNet forward, one batch | 153-174 ms | 60 ms |
+| `run_compare.py`, 7 variants on 2021 | 280 s | 24 s |
+
+Training batches are bit-identical. Outputs and derivatives of every variant agree to about 1e-15 in double precision.
+Items 3 and 4 were dropped: the cubes take 1.5 GB of GPU memory, so shrinking them gains nothing, and rebuilding only recent windows would
+save about two minutes every 8 days at the risk of live cubes that differ from a full build.
+
 1. Keep cubes on the GPU as float16 and cut crops there in batches. Today crops are cut one by one in Python.
 2. Score validation dates in batches, not one at a time.
 3. Store city-wide weather once per date, not copied to every cell. Shrinks the 1.5 GB cubes.
