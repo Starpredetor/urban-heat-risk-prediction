@@ -1,47 +1,60 @@
 {
  "city": "kochi",
- "made_at": "2026-12-18T23:40",
- "forecast_date": "2026-12-10",
- "latest_window": "2026-12-03",
+ "made_at": "2026-12-25T20:14",
+ "forecast_date": "2026-12-18",
+ "latest_window": "2026-12-11",
  "members": 30,
  "calibrated": true,
  "targets": [
   {
    "target": "day_8d",
    "period": "day",
-   "window_start": "2026-12-11",
-   "window_end": "2026-12-18"
+   "window_start": "2026-12-19",
+   "window_end": "2026-12-26"
   },
   {
    "target": "day_16d",
    "period": "day",
-   "window_start": "2026-12-19",
-   "window_end": "2026-12-26"
+   "window_start": "2026-12-27",
+   "window_end": "2026-12-31"
   },
   {
    "target": "day_24d",
    "period": "day",
-   "window_start": "2026-12-27",
-   "window_end": "2027-01-03"
+   "window_start": "2027-01-01",
+   "window_end": "2027-01-08"
   },
   {
    "target": "night_8d",
-   "period": "night",
-   "window_start": "2026-12-11",
-   "window_end": "2026-12-18"
-  },
-  {
-   "target": "night_16d",
    "period": "night",
    "window_start": "2026-12-19",
    "window_end": "2026-12-26"
   },
   {
-   "target": "night_24d",
+   "target": "night_16d",
    "period": "night",
    "window_start": "2026-12-27",
-   "window_end": "2027-01-03"
+   "window_end": "2026-12-31"
+  },
+  {
+   "target": "night_24d",
+   "period": "night",
+   "window_start": "2027-01-01",
+   "window_end": "2027-01-08"
   }
  ],
- "model": "main3_M4_trackB"
+ "uncertainty": "1 standard deviation, spread + model",
+ "model": "main3_M4_trackB",
+ "city_lst_deg_c": {
+  "day": {
+   "p10": 28.9,
+   "p50": 32.4,
+   "p90": 36.0
+  },
+  "night": {
+   "p10": 21.0,
+   "p50": 23.1,
+   "p90": 24.9
+  }
+ }
 }
