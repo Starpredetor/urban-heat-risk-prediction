@@ -122,7 +122,7 @@ elif page in ("Forecast", "Heat risk (hotspots)"):
         a, b, c3 = st.columns(3)
         a.plotly_chart(grid_map(arr[f"obs_{per}"], f"latest observed LST, {per}", rng=LST_RANGE, unit="deg C"), width="stretch")
         b.plotly_chart(grid_map(arr["lst_mean"][k], f"forecast LST, {h} days ahead", rng=LST_RANGE, unit="deg C"), width="stretch")
-        c3.plotly_chart(grid_map(arr["lst_sd"][k], "uncertainty (ensemble spread)", scale="Blues", unit="deg C"), width="stretch")
+        c3.plotly_chart(grid_map(arr["lst_sd"][k], f"uncertainty ({meta.get('uncertainty', 'ensemble spread')})", scale="Blues", unit="deg C"), width="stretch")
         if "heat_pct" in arr:
             th = meta.get("city_lst_deg_c", {}).get(per, {})
             st.plotly_chart(grid_map(arr["heat_pct"][k], f"heat vs {names[c]}'s own normal (percentile), {h} days ahead",
