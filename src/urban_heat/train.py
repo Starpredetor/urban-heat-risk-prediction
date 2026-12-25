@@ -41,12 +41,20 @@ class TrainConfig:
 
 
 class CropSampler:
-    """Equal crops per city; keeps crops whose targets are at least min_valid seen."""
-    def __init__(self, cubes, times, cfg, rng):
-        self.cubes, self.times, self.cfg, self.rng = cubes, times, cfg, rng
-        self.names = list(cubes)
+    """Equal crops per city; keeps crops whose targets are at least min_valid seen. Places and flips are drawn on the
+    CPU; the crops are cut in one step per city on `device`, where the cubes stay if they fit in its memory."""
+    KEYS = ("dyn", "static", "future", "wind", "damped", "y", "w")
 
-    def one(self, name):
+    def __init__(self, cubes, times, cfg, rng, device="cpu"):
+        self.cubes, self.times, self.cfg, self.rng, self.device = cubes, times, cfg, rng, device
+        self.names = list(cubes)
+        size = sum(c[k].nbytes for c in cubes.values() for k in self.KEYS)
+        fits = str(device).startswith("cuda") and size < 0.6 * torch.cuda.mem_get_info(device)[0]
+        self.home = device if fits else "cpu"
+        self.data = {n: {k: torch.as_tensor(c[k]).to(self.home) for k in self.KEYS} for n, c in cubes.items()}
+
+    def draw(self, name):
+        """One crop: date, top row, left column, mirror E-W, mirror N-S, hide the forecast weather, city code."""
         c, k, r = self.cubes[name], self.cfg.crop, self.rng
         H, W = c["static"].shape[1:]
         for _ in range(20):
@@ -56,21 +64,33 @@ class CropSampler:
             land = c["static"][-1][s] > 0.5
             if land.any() and (c["w"][t][s][:, land] > 0).mean() >= self.cfg.min_valid:
                 break
-        out = [c["dyn"][t - T_IN + 1:t + 1][s], c["static"][s], c["future"][t][s], c["wind"][t][s],
-               c["damped"][t][s], c["y"][t][s], c["w"][t][s]]
-        out = [np.array(a, dtype="float32") for a in out]          # cubes may store float16
-        for axis, comp in ((-1, 0), (-2, 1)):                   # mirror E-W flips u, N-S flips v
-            if r.random() < 0.5:
-                out = [np.flip(a, axis).copy() for a in out]
-                out[3][:, comp] *= -1
-        if r.random() < self.cfg.future_drop:
-            out[2][:] = 0
-        return out, (0 if r.random() < self.cfg.city_drop else c["city"])
+        flip_x, flip_y = r.random() < 0.5, r.random() < 0.5
+        hide = r.random() < self.cfg.future_drop
+        return t, i, j, flip_x, flip_y, hide, 0 if r.random() < self.cfg.city_drop else c["city"]
 
-    def batch(self, device):
-        rows = [self.one(self.names[n % len(self.names)]) for n in range(self.cfg.batch)]
-        x = [torch.from_numpy(np.stack(a)).to(device, non_blocking=True) for a in zip(*[r[0] for r in rows])]
-        return x, torch.tensor([r[1] for r in rows], device=device)
+    def cut(self, name, rows):
+        """The seven arrays of these crops of one city, float32."""
+        k, a = self.cfg.crop, self.data[name]
+        t, i, j, flip_x, flip_y, hide, _ = torch.tensor(rows, device=self.home).T
+        n, step = len(rows), torch.arange(k, device=self.home)
+        ii = (i[:, None] + torch.where(flip_y[:, None] > 0, k - 1 - step, step)).view(n, k, 1)
+        jj = (j[:, None] + torch.where(flip_x[:, None] > 0, k - 1 - step, step)).view(n, 1, k)
+        past = (t[:, None] + torch.arange(1 - T_IN, 1, device=self.home)).view(n, T_IN, 1, 1)
+        at = lambda v: v[t.view(n, 1, 1), ..., ii, jj].movedim((1, 2), (-2, -1)).float()
+        out = [a["dyn"][past, :, ii[:, None], jj[:, None]].movedim(-1, 2).float(), a["static"][:, ii, jj].movedim(0, 1).float(),
+               at(a["future"]), at(a["wind"]), at(a["damped"]), at(a["y"]), at(a["w"])]
+        out[2] *= (1 - hide).view(n, 1, 1, 1, 1)
+        for comp, flip in ((0, flip_x), (1, flip_y)):              # a mirror E-W turns u around, N-S turns v around
+            out[3][:, :, comp] *= (1 - 2 * flip).view(n, 1, 1, 1)
+        return out
+
+    def batch(self):
+        rows = [self.draw(self.names[n % len(self.names)]) for n in range(self.cfg.batch)]
+        C = min(len(self.names), len(rows))
+        parts = zip(*[self.cut(self.names[m], rows[m::C]) for m in range(C)])
+        order = torch.tensor(np.argsort(np.concatenate([np.arange(m, len(rows), C) for m in range(C)])), device=self.home)
+        x = [torch.cat(p)[order].to(self.device) for p in parts]
+        return x, torch.tensor([r[-1] for r in rows], device=self.device)
 
 
 def evaluate(model, cubes, times, device):
@@ -79,8 +99,8 @@ def evaluate(model, cubes, times, device):
     out = {}
     for n, c in cubes.items():
         se = np.zeros(6); s0 = np.zeros(6); cnt = np.zeros(6)
-        for t in times[n]:
-            a, b = squared_errors(predict([model], c, t, device)[0][0], c["y"][t], c["w"][t])
+        for t, p in zip(times[n], predict([model], c, times[n], device)[0][0]):
+            a, b = squared_errors(p, c["y"][t], c["w"][t])
             se += a; s0 += b; cnt += (c["w"][t] > 0).sum((1, 2))
         out[n] = {"rmse": np.sqrt(se / np.maximum(cnt, 1)), "skill": np.where(cnt > 0, skill(se, s0), np.nan)}
     return out
@@ -105,7 +125,7 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
                              {"params": other, "weight_decay": 0.0}], lr=cfg.lr)
     amp = str(device).startswith("cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
-    sampler = CropSampler(cubes, train_times, cfg, rng)
+    sampler = CropSampler(cubes, train_times, cfg, rng, device)
     state = {"epoch": 0, "step": 0, "best": -1e9, "bad": 0}
     last = out_dir / "last.pt"
     if last.exists():
@@ -119,7 +139,7 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
         for _ in range(cfg.steps_per_epoch):
             for g in opt.param_groups:
                 g["lr"] = lr_at(state["step"], cfg)
-            (dyn, sta, fut, wind, damped, y, w), city = sampler.batch(device)
+            (dyn, sta, fut, wind, damped, y, w), city = sampler.batch()
             with torch.autocast("cuda", dtype=torch.float16, enabled=amp):
                 m, s = model(dyn, sta, fut, wind, city, damped)
             loss = loss_fn(m.float(), s.float(), y, w)
@@ -129,9 +149,9 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
             scaler.step(opt); scaler.update()
             d = min(cfg.ema, (1 + state["step"]) / (10 + state["step"]))
             with torch.no_grad():
-                for a, b in zip(ema.parameters(), model.parameters()):
-                    a.lerp_(b, 1 - d)
-            state["step"] += 1; tot += loss.item()
+                torch._foreach_lerp_(list(ema.parameters()), list(model.parameters()), 1 - d)
+            state["step"] += 1; tot = tot + loss.detach()       # read once per epoch: reading waits for the GPU
+        tot = float(tot)
         res = evaluate(ema, cubes, val_times, device)
         score = float(np.nanmean([r["skill"] for r in res.values()]))   # every city counts equally
         state["epoch"] += 1

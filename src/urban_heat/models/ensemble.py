@@ -9,6 +9,8 @@ from ..channels import T_IN
 from ..config import run_name
 from .heatnet import VARIANTS, HeatNet
 
+CHUNK = 16                                                     # full-grid dates run at once
+
 
 def build_model(cfg):
     m = cfg["model"]
@@ -40,19 +42,27 @@ def set_dropout(nets, on):
                 mod.train(on)
 
 
-def window(c, t):
-    """Model inputs of cube c for forecast date t: dyn (T_IN windows up to t), static, future, wind, damped."""
-    return [c["dyn"][t - T_IN + 1:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t]]
+def window(c, times):
+    """Model inputs of cube c, one row per forecast date: dyn (T_IN windows up to it), static, future, wind, damped."""
+    times = np.asarray(times)
+    return [c["dyn"][times[:, None] + np.arange(1 - T_IN, 1)], np.repeat(c["static"][None], len(times), 0),
+            c["future"][times], c["wind"][times], c["damped"][times]]
 
 
 @torch.no_grad()
 def forward(nets, arrays, city, device, passes=1):
-    """Mean and sigma of every member (deg C of anomaly), each (nets x passes, 6, H, W)."""
-    x = [torch.from_numpy(np.ascontiguousarray(a, dtype="float32"))[None].to(device) for a in arrays]
-    code = torch.tensor([city], device=device)
-    out = [net(*x[:4], code, x[4]) for net in nets for _ in range(passes)]
-    return tuple(np.stack([o[i][0].float().cpu().numpy() for o in out]) for i in (0, 1))
+    """Mean and sigma of every member (deg C of anomaly), each (nets x passes, dates, 6, H, W)."""
+    parts = []
+    for i in range(0, len(arrays[0]), CHUNK):
+        x = [torch.from_numpy(np.ascontiguousarray(a[i:i + CHUNK])).to(device).float() for a in arrays]
+        code = torch.full((len(x[0]),), city, device=device)
+        out = [net(*x[:4], code, x[4]) for net in nets for _ in range(passes)]
+        parts.append([torch.stack([o[k] for o in out]).float().cpu().numpy() for k in (0, 1)])
+    return tuple(np.concatenate(p, 1) for p in zip(*parts))
 
 
-def predict(nets, c, t, device, passes=1):
-    return forward(nets, window(c, t), c["city"], device, passes)
+def predict(nets, c, times, device, passes=1):
+    """forward() for one forecast date, or for an array of dates (then with a dates axis after the members)."""
+    if np.ndim(times):
+        return forward(nets, window(c, times), c["city"], device, passes)
+    return tuple(a[:, 0] for a in predict(nets, c, [times], device, passes))

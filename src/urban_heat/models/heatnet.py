@@ -61,19 +61,19 @@ class UpwindAttention(nn.Module):
         col = torch.arange(W, device=x.device, dtype=x.dtype).view(1, 1, W)
         row = torch.arange(H, device=x.device, dtype=x.dtype).view(1, H, 1)
         key, val, q = self.k(x), self.v(x), self.q(x)
-        scores, values = [], []
-        for n in range(self.steps + 1):
-            c = col - n * self.step * unit[:, 0]                   # wind to the east: look west
-            r = row + n * self.step * unit[:, 1]                   # wind to the north: look south
-            grid = torch.stack([2 * c / max(W - 1, 1) - 1, 2 * r / max(H - 1, 1) - 1], -1)
-            inside = ((grid.abs() <= 1 + 1e-4).all(-1)).unsqueeze(1)
-            s = lambda t: F.grid_sample(t, grid, align_corners=True, padding_mode="border")
-            score = (q * s(key)).sum(1, keepdim=True) / q.shape[1] ** 0.5 - n * self.step / self.log_reach.exp()
-            scores.append(score.masked_fill(~inside, -1e4) if n else score)
-            values.append(s(val))
-        a = torch.stack(scores, 1).softmax(1)                      # B, K+1, 1, H, W
+        K = self.steps + 1
+        back = self.step * torch.arange(K, device=x.device, dtype=x.dtype).view(1, K, 1, 1)
+        c = col - back * unit[:, :1]                               # wind to the east: look west
+        r = row + back * unit[:, 1:]                               # wind to the north: look south
+        grid = torch.stack([2 * c / max(W - 1, 1) - 1, 2 * r / max(H - 1, 1) - 1], -1)      # B, K+1, H, W, 2
+        inside = (grid.abs() <= 1 + 1e-4).all(-1)
+        inside[:, 0] = True                                        # the cell itself always counts
+        seen = F.grid_sample(torch.cat([key, val], 1), grid.flatten(1, 2), align_corners=True, padding_mode="border")
+        key, val = seen.view(B, -1, K, H, W).split([q.shape[1], C], 1)
+        score = (q[:, :, None] * key).sum(1) / q.shape[1] ** 0.5 - back / self.log_reach.exp()
+        a = score.masked_fill(~inside, -1e4).softmax(1)[:, :, None]                         # B, K+1, 1, H, W
         self.last_attention = a.detach()
-        out = (a * torch.stack(values, 1)).sum(1)
+        out = (a.transpose(1, 2) * val).sum(2)
         if self.gate is not None:
             out = out * torch.sigmoid(self.gate(torch.cat([onshore, near_sea], 1)))
         return x + out
@@ -134,26 +134,26 @@ class HeatNet(nn.Module):
         onshore, near_sea = dyn[:, -1][:, self.i_on], static[:, self.i_sea:self.i_sea + 1]
         x = dyn * self.dyn_on
         st = self.enc_static(static * self.sta_on)
+        # steps, periods and horizons that do not depend on each other go through as one batch: far fewer GPU calls
+        e = self.enc_dyn(torch.cat([x, st[:, None].expand(-1, T, -1, -1, -1)], 2).flatten(0, 1)).view(B, T, -1, H, W)
+        if self.g1 is not None:
+            a, b = (g(s_all.flatten(0, 1)).view(B, T, -1, H, W) for g in (self.g1, self.g2))
         h1 = c1 = h2 = c2 = x.new_zeros(B, self.norm.num_channels, H, W)
         for t in range(T):
-            e = self.enc_dyn(torch.cat([x[:, t], st], 1))
             if self.g1 is not None:
-                a, b = self.g1(s_all[:, t]), self.g2(s_all[:, t])
-                h1, c1, h2, c2 = a * h1, a * c1, b * h2, b * c2
-            h1, c1 = self.l1(e, h1, c1)
+                h1, c1, h2, c2 = a[:, t] * h1, a[:, t] * c1, b[:, t] * h2, b[:, t] * c2
+            h1, c1 = self.l1(e[:, t], h1, c1)
             h2, c2 = self.l2(self.drop(self.norm(h1)), h2, c2)
-        z = h2 + self.city_to(self.city(city)).view(B, -1, 1, 1)
-        mean, sigma = [], []
-        for p in range(2):                                          # day, night
-            zp = z if self.att is None else self.att(z, wind[:, p], onshore[:, p:p + 1], near_sea)
-            for hz in range(HORIZONS):
-                zh = zp
-                if self.use_future:
-                    ga, be = self.film(future[:, hz]).chunk(2, 1)
-                    zh = zp * (1 + ga) + be
-                out = self.head(torch.cat([zh, st], 1))             # day mu, night mu, day s, night s
-                mean.append(out[:, p]); sigma.append(F.softplus(out[:, 2 + p] + 1.0) + 0.1)
-        return damped + torch.stack(mean, 1), torch.stack(sigma, 1)
+        z = (h2 + self.city_to(self.city(city)).view(B, -1, 1, 1)).repeat(2, 1, 1, 1)       # day rows, then night rows
+        if self.att is not None:
+            z = self.att(z, wind.transpose(0, 1).flatten(0, 1), onshore.transpose(0, 1).reshape(2 * B, 1, H, W), near_sea.repeat(2, 1, 1, 1))
+        z = z.view(2, 1, B, -1, H, W).expand(-1, HORIZONS, -1, -1, -1, -1)
+        if self.use_future:
+            ga, be = self.film(future.transpose(0, 1).flatten(0, 1)).view(1, HORIZONS, B, -1, H, W).chunk(2, 3)
+            z = z * (1 + ga) + be
+        out = self.head(torch.cat([z.flatten(0, 2), st.repeat(2 * HORIZONS, 1, 1, 1)], 1)).view(2, HORIZONS, B, 4, H, W)
+        pick = lambda k: torch.cat([out[0, :, :, k], out[1, :, :, k + 1]]).transpose(0, 1)  # 4 = day mu, night mu, day s, night s
+        return damped + pick(0), F.softplus(pick(2) + 1.0) + 0.1
 
 
 VARIANTS = {   # phases 9 and 10; A, B and C also differ in data filling and loss, see train.py
