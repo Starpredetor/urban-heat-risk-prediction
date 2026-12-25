@@ -9,6 +9,7 @@ is already trained must reuse its scalers: pass --scalers data/cubes/scalers.jso
 """
 import argparse
 import os
+import shutil
 import warnings
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 import json
@@ -17,7 +18,6 @@ import time
 from pathlib import Path
 
 import geopandas as gpd
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -56,6 +56,7 @@ def main():
             src = built[c]["meta"]["sources"]
             print(f"[{i}/{len(cities)}] {100 * i / len(cities):.0f}% of cities built: {c} after {time.time() - start:.0f}s; "
                   f"missing {[k for k, v in src.items() if not v]}; phi {built[c]['meta']['phi']}", flush=True)
+    shutil.rmtree(out / "_tmp_links", ignore_errors=True)     # links are only needed while the workers read them
     sc = json.loads(Path(a.scalers).read_text())["scalers"] if a.scalers else cube.scalers(built)
     print("saving all cities in parallel (about 1 min)", flush=True)
     with ThreadPoolExecutor(len(built)) as pool:
@@ -81,7 +82,6 @@ def build_one(c, spec, raw_dirs, out, years, weather):
 
 def _merged_view(raw_dirs, city, tmp):
     """Return a folder whose lst/, table/, static/ trees list every download folder's files for `city`."""
-    import shutil
     view = tmp / city
     if view.exists():
         shutil.rmtree(view)

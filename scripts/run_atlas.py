@@ -13,6 +13,7 @@ Writes runs/atlas/: suhi.csv, trends.csv, drivers.csv, clear_share.csv, wind_hou
 """
 import argparse
 import json
+import shutil
 import sys
 import time
 import warnings
@@ -58,10 +59,13 @@ def mann_kendall(x):
     return np.where(n >= 8, slope, np.nan), z, np.where(n >= 8, p, np.nan)
 
 
+LINKS = ROOT / "runs" / "_atlas_links"          # temporary: one folder view of every download folder
+
+
 def one_city(c):
     t0 = time.time(); log = lambda m: print(f"  {c}: {m} ({time.time() - t0:.0f}s)", flush=True)
     raw_dirs = [p for p in (DATA / "raw").iterdir() if p.is_dir()]
-    view = _merged_view(raw_dirs, c, ROOT / "runs" / "_atlas_links")
+    view = _merged_view(raw_dirs, c, LINKS)
     spec = GridSpec(**json.loads((DATA / "grids" / "specs.json").read_text())[c])
     cells = gpd.read_file(DATA / "grids" / f"{c}.gpkg")
     H, W = spec.height, spec.width
@@ -256,6 +260,7 @@ def main():
         for i, f in enumerate(as_completed(futs), 1):
             results.append(f.result())
             print(f"[{i}/{len(cities)}] {100 * i / len(cities):.0f}% of cities done: {futs[f]} after {time.time() - t0:.0f}s", flush=True)
+    shutil.rmtree(LINKS, ignore_errors=True)
     tables = {k: pd.DataFrame([r for res in results for r in res[k2]])
               for k, k2 in (("suhi", "suhi"), ("trends", "trend"), ("drivers", "drivers"), ("clear_share", "clear"),
                             ("wind_hours", "wind"), ("hotspot_classes", "classes"))}

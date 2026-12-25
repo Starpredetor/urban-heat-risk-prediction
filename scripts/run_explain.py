@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 import run_baselines as rb
 from run_train import load_cubes, prepare, split_times
-from src.channels import DYNAMIC, FUTURE, SENSORS, STATIC, T_IN
+from src.channels import DYNAMIC, SENSORS, STATIC, T_IN
 from src.models.heatnet import VARIANTS, HeatNet
 
 OUT = ROOT / "runs" / "explain"

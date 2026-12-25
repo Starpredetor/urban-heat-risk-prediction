@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_train import load_cubes, split_times
-from src.channels import DYNAMIC, STATIC, T_IN
+from src.channels import DYNAMIC, STATIC
 from src.cube import ANOM_SCALE, last_seen_anomaly
 
 TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]
