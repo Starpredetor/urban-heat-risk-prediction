@@ -1,6 +1,6 @@
 # Cleanup and optimisation plan
 
-Draft, 25 December 2026. Nothing here has been carried out. Order matters: each phase protects the next one.
+25 December 2026. Order matters: each phase protects the next one. **Status: Phase 0 done; Phase 1 done except item 7 (needs a retrain) and hotspot use of `sigma` (item 3, tested in Phase 5).** `legacy/data` and `legacy/models` are kept: move them to an archive folder outside the repo in Phase 2.
 
 ## Where the project stands
 
@@ -58,7 +58,7 @@ Also document or fix: 2015-era land cover and built-up maps are used for 2003 on
 | Item | Action |
 |---|---|
 | `legacy/` (216 tracked files, 41 MB; no references from the current code) | Remove from `main`; still available at the tag |
-| `legacy/data`, `legacy/models` (1.6 GB, **not in Git**) | Owner decides: archive elsewhere or delete |
+| `legacy/data`, `legacy/models` (1.6 GB, **not in Git**) | Keep: move to an archive folder outside the repo |
 | Variants A, B, C (identical settings, refuse to run on real data) | Delete with `NEEDS_FILLED_CUBES`; record as not studied |
 | `_static()` in `cube.py`, `mean_reach_km()` in `heatnet.py` (no callers) | Delete |
 | `make_notebook.py`, `make_phase2_notebooks.py`, `plot_phase1.py`, `prepare_coast.py` (one-off, no callers) | Delete, except `prepare_coast.py` if the coast file must be reproducible |
