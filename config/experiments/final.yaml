@@ -4,7 +4,7 @@ name: final
 track: B                       # A = past data only, B = + GFS forecast weather
 model: {variant: M4, channels: 48, dropout: 0.15}
 data:
-  cubes: /kaggle/input/uhi-cubes/cubes     # Phase 6 output, one <city>.npz per city
+  cubes: data/cubes     # Phase 6 output, one <city>.npz per city
   cities: null                 # null = all 8 in config/cities.yaml (Hyderabad is test-only)
   train_years: [2003, 2019]
   val_years: [2020, 2020]      # 2020 picks epochs/settings; 2021 is kept for blending and calibration
@@ -21,4 +21,4 @@ train:
   clip: 1.0
   ema: 0.999
   patience: 10
-out: /kaggle/working/runs
+out: runs
