@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 import run_baselines as rb
 from run_train import load_cubes, prepare, split_times
 from run_baselines import TARGETS
+from src.bootstrap import block_draw
 from src.channels import T_IN
 from src.models.heatnet import VARIANTS, HeatNet
 
@@ -95,8 +96,8 @@ def main():
     for n, c in cubes.items():
         add("climatology", n, test[n], lambda t: np.zeros((6, *c["y"].shape[2:]), "float32"))
         add("damped_persistence", n, test[n], lambda t, c=c: c["damped"][t])
-        ia, ib = rb.DYNAMIC.index("anom_aqua_day"), rb.DYNAMIC.index("anom_aqua_night")
-        add("persistence", n, test[n], lambda t, c=c: np.repeat(c["dyn"][t, [ia, ib]] * 3, 3, 0))
+        last = rb.persistence(c)
+        add("persistence", n, test[n], lambda t, last=last: last[t])
 
     rb.TRACK = cfg["track"]
     Xt, Yt, Wt, _ = rb.table(cubes, train, 1_500_000, np.random.default_rng(0))
@@ -124,11 +125,7 @@ def main():
         return float(np.mean(sk))                                    # every city and target counts equally
 
     def draw():
-        idx = {}
-        for n in cities:
-            L = len(test[n]); starts = rng.integers(0, max(L - BLOCK, 1), int(np.ceil(L / BLOCK)))
-            idx[n] = np.concatenate([np.arange(s, min(s + BLOCK, L)) for s in starts])[:L]
-        return idx
+        return {n: block_draw(rng, len(test[n]), BLOCK) for n in cities}
     full = {n: np.arange(len(test[n])) for n in cities}
     models = list(stats)
     boot = {mdl: [] for mdl in models}; diff = {mdl: [] for mdl in models if mdl != "heatnet"}

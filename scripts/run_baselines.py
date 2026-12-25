@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_train import load_cubes, split_times
 from src.channels import DYNAMIC, STATIC, T_IN
+from src.cube import ANOM_SCALE, last_seen_anomaly
 
 TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]
 LAGS = ["anom_aqua_day", "anom_aqua_night", "mask_aqua_day", "mask_aqua_night"]
@@ -69,6 +70,24 @@ def table(cubes, times, max_rows, rng):
     return X, Y, W, C
 
 
+def persistence(c):
+    """Last seen Aqua anomaly (deg C) at every date for the six targets, (T, 6, H, W); 0 where never seen."""
+    d, out = c["dyn"], []
+    for s in ("aqua_day", "aqua_night"):
+        a = d[:, DYNAMIC.index(f"anom_{s}")].astype("float32") * ANOM_SCALE
+        out += [last_seen_anomaly(np.where(d[:, DYNAMIC.index(f"mask_{s}")] > 0, a, np.nan))[0]] * 3
+    return np.stack(out, 1)
+
+
+def persistence_table(cubes, times):
+    """persistence() for the same rows, in the same order, as table() without sampling."""
+    out = []
+    for n, c in cubes.items():
+        land = c["static"][-1].ravel() > 0.5; p = persistence(c)
+        out += [p[t].reshape(6, -1)[:, land & (c["w"][t].reshape(6, -1).max(0) > 0)].T for t in times[n]]
+    return np.concatenate(out)
+
+
 def skill(pred, Y, W, C):
     rows = []
     for n in np.unique(C):
@@ -104,8 +123,7 @@ def main():
     res = {}
     say("step 2/4: climatology, persistence, damped persistence")
     res["climatology"] = skill(np.zeros_like(Yv), Yv, Wv, Cv)
-    last = np.stack([Xv[:, 0] * 3, Xv[:, 0] * 3, Xv[:, 0] * 3, Xv[:, 1] * 3, Xv[:, 1] * 3, Xv[:, 1] * 3], 1)
-    res["persistence"] = skill(last, Yv, Wv, Cv)                 # newest window's anomaly (0 if unseen)
+    res["persistence"] = skill(persistence_table(cubes, va), Yv, Wv, Cv)
     i0 = 4 * len(LAGS) + len(NOW)
     res["damped_persistence"] = skill(Xv[:, i0:i0 + 6], Yv, Wv, Cv)
 

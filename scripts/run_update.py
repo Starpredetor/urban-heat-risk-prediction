@@ -4,9 +4,9 @@
 
 1. Download: fetches the current and previous year again where needed (pieces fetched before their period ended are
    refetched; finished ones are skipped).
-2. Cubes: rebuilt from scratch (the normal season and scalers use 2003-2019 only, so the trained model stays valid).
+2. Cubes: rebuilt in data/cubes_live/ with the scalers the model was trained with; data/cubes/ is never touched.
 3. Forecast: the newest forecast date whose 8-day window is complete. Ensemble = every seed x 10 MC-dropout passes.
-   Per target (day/night x 8/16/24 days): mean LST, spread, hotspot probability (Gi* per member, calibrated on 2021),
+   Per target (day/night x 8/16/24 days): mean LST, standard deviation, hotspot probability (Gi* per member, calibrated on 2021),
    and heat_pct: forecast LST as a percentile of the city's own 2003-2019 LST (so hot/cold is judged per city).
 4. Writes data/live/<city>/forecast.npz, wards.csv (ward ranking) and meta.json; the dashboard reads only these.
 """
@@ -30,9 +30,10 @@ from run_baselines import TARGETS
 from run_train import load_cubes, prepare
 from src import cube
 from src.channels import DYNAMIC, T_IN
-from src.hotspots import gi_star
+from src.hotspots import gi_star, total_sd
 from src.models.heatnet import VARIANTS, HeatNet
 
+TRAIN_CUBES, LIVE_CUBES = ROOT / "data" / "cubes", ROOT / "data" / "cubes_live"
 LST_SETS = {"aqua": ["aqua", "terra", "viirs_day", "viirs_night"]}
 OTHER_SETS = ["era5_land", "era5", "oisst", "gfs", "vegetation", "albedo", "aerosol", "landsat8", "landsat9"]
 
@@ -63,14 +64,17 @@ def main():
             "--years", str(y - 1), str(y), "--parallel", str(a.parallel), "--out", "data/raw/aqua"])
         sh([py, "-u", "scripts/run_phase2.py", "download", "--cities", *cities, "--datasets", *OTHER_SETS,
             "--years", str(y - 1), str(y), "--parallel", str(a.parallel), "--out", "data/raw/other"])
-    say("step 2/4: rebuild cubes")
-    sh([py, "-u", "scripts/run_phase3.py", "--cities", *cities, "--years", "2003", str(y)])
+    scalers = TRAIN_CUBES / "scalers.json"
+    if not scalers.exists():
+        sys.exit(f"{scalers} is missing: the live cubes must use the scalers the model was trained with")
+    say("step 2/4: rebuild live cubes")
+    sh([py, "-u", "scripts/run_phase3.py", "--cities", *cities, "--years", "2003", str(y),
+        "--out", str(LIVE_CUBES), "--scalers", str(scalers)])
 
     say("step 3/4: ensemble forecast")
-    cubes_dir = ROOT / "data" / "cubes"
-    cubes, dates = load_cubes(cubes_dir, cities)
+    cubes, dates = load_cubes(LIVE_CUBES, cities)
     cubes = prepare(cubes, dates, cfg, 0)
-    sc = json.loads((cubes_dir / "scalers.json").read_text())["scalers"]
+    sc = json.loads(scalers.read_text())["scalers"]
     calib = ROOT / "runs" / f"hotspots_{cfg['name']}" / "calibration.json"
     cal = json.loads(calib.read_text()) if calib.exists() else None
     if cal is None:
@@ -99,7 +103,8 @@ def main():
                 (c["dyn"][t - T_IN + 1:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t])]
         city = torch.tensor([c["city"]], device=device)
         with torch.no_grad():
-            mem = np.stack([net(*args[:4], city, args[4])[0][0].float().cpu().numpy() for net in nets for _ in range(a.passes)])
+            runs = [net(*args[:4], city, args[4]) for net in nets for _ in range(a.passes)]
+        mem, sig = (np.stack([r[i][0].float().cpu().numpy() for r in runs]) for i in (0, 1))   # mean and sigma, (M, 6, H, W)
         H, W = land.shape
         lst_mean = np.zeros((6, H, W), "float32"); lst_sd = np.zeros_like(lst_mean); prob = np.zeros_like(lst_mean)
         targets = []
@@ -112,14 +117,14 @@ def main():
             if t + h >= len(dates[n]):                            # target window beyond the cube: season from a year earlier
                 seas = c["dyn"][t + h - 46, DYNAMIC.index(f"season_{per}")] * sd + mu
             members = seas + mem[:, k]
-            lst_mean[k], lst_sd[k] = members.mean(0), members.std(0)
+            lst_mean[k], lst_sd[k] = members.mean(0), total_sd(members, sig[:, k])
             pct[k] = np.interp(lst_mean[k], qs[per], np.arange(101))
             hot, _ = gi_star(members, land[None])
             p = hot.mean(0)
             prob[k] = np.interp(p, cal["x"], cal["y"]) if cal else p
-            start = dates[n][t] + np.timedelta64(8 * h, "D")
+            start, end = cube.target_window(dates[n][t], h)
             targets.append({"target": TARGETS[k], "period": per, "window_start": str(start),
-                            "window_end": str(start + np.timedelta64(7, "D"))})
+                            "window_end": str(end)})
         obs = {}
         for per in ("day", "night"):
             mu, sd = sc[f"season_{per}"]
@@ -143,6 +148,7 @@ def main():
         wards = wards.sort_values("hot_day_8d", ascending=False); wards.to_csv(out / "wards.csv")
         meta = {"city": n, "made_at": dt.datetime.now().isoformat(timespec="minutes"), "forecast_date": str(ends[t] - np.timedelta64(1, "D")),
                 "latest_window": str(dates[n][t]), "members": len(mem), "calibrated": cal is not None, "targets": targets,
+                "uncertainty": "1 standard deviation, spread + model",
                 "model": name,
                 "city_lst_deg_c": {per: {"p10": round(float(q[10]), 1), "p50": round(float(q[50]), 1),
                                          "p90": round(float(q[90]), 1)} for per, q in qs.items()}}

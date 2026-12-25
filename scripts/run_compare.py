@@ -22,6 +22,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 from run_train import load_cubes, prepare, split_times
+from src.bootstrap import block_draw
 from src.channels import T_IN
 from src.models.heatnet import VARIANTS, HeatNet
 
@@ -40,7 +41,8 @@ BLOCK, DRAWS = 6, 1000
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--cubes"); ap.add_argument("--runs", default="runs")
+    ap.add_argument("--cubes"); ap.add_argument("--runs", default="runs", help="where the trained seeds are")
+    ap.add_argument("--out", help="where results go (default: --runs)")
     ap.add_argument("--years", nargs=2, type=int, default=[2022, 2026])
     ap.add_argument("--variants", nargs="+", default=["D", "E", "M1", "M2", "M3", "M4", "M5"])
     a = ap.parse_args()
@@ -85,11 +87,7 @@ def main():
     full = {n: np.arange(L[n]) for n in cities}
     rng = np.random.default_rng(0); draws = []
     for _ in range(DRAWS):
-        idx = {}
-        for n in cities:
-            st_ = rng.integers(0, max(L[n] - BLOCK, 1), int(np.ceil(L[n] / BLOCK)))
-            idx[n] = np.concatenate([np.arange(s, min(s + BLOCK, L[n])) for s in st_])[:L[n]]
-        draws.append(idx)
+        draws.append({n: block_draw(rng, L[n], BLOCK) for n in cities})
     boot = {v: np.array([score(v, d) for d in draws]) for v in stats}
     ci = lambda x: [round(float(np.percentile(x, 2.5)), 4), round(float(np.percentile(x, 97.5)), 4)]
     rows = []
@@ -104,11 +102,11 @@ def main():
             d = boot[x] - boot[y_]
             pairs.append({"question": q, "compare": f"{x} - {y_}", "difference": round(score(x, full) - score(y_, full), 4),
                           "ci95": ci(d), "beyond_chance": bool(np.percentile(d, 2.5) > 0 or np.percentile(d, 97.5) < 0)})
-    out = runs / f"compare_{cfg['name']}"
+    out = Path(a.out or a.runs) / f"compare_{cfg['name']}"; out.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_csv(f"{out}.csv", index=False)
     Path(f"{out}.json").write_text(json.dumps({"years": a.years, "variants": rows, "pairs": pairs}, indent=1))
     pd.set_option("display.width", 200)
-    print("\nskill over climatology, 2022-2026 (seed-mean forecast, 95% interval; single seeds mean +- sd):")
+    print(f"\nskill over climatology, {a.years[0]}-{a.years[1]} (seed-mean forecast, 95% interval; single seeds mean +- sd):")
     for r in rows:
         print(f"  {r['variant']:3s} {r['description']:36s} {r['skill_seed_mean']:+.4f} [{r['ci95'][0]:+.4f}, {r['ci95'][1]:+.4f}]"
               f"   seeds {r['single_seed_mean']:+.4f} +- {r['single_seed_sd']:.4f} (n={r['seeds']})")

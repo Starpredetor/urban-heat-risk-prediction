@@ -4,7 +4,8 @@
     python scripts/run_phase3.py                      # every city with Aqua data downloaded
 
 Reads data/raw/*/ (all download folders), writes data/cubes/<city>.npz and data/cubes/scalers.json.
-Scalers are pooled over the cities built together, so build the final set of cities in one run.
+Scalers are pooled over the cities built together, so build the final set of cities in one run. Cubes for a model that
+is already trained must reuse its scalers: pass --scalers data/cubes/scalers.json and another --out.
 """
 import argparse
 import os
@@ -36,6 +37,7 @@ def main():
     ap.add_argument("--years", nargs=2, type=int, default=[2003, 2026])
     ap.add_argument("--workers", type=int, help="parallel city builds (default: one per city)")
     ap.add_argument("--no-weather", action="store_true", help="leave weather channels at zero for every city")
+    ap.add_argument("--scalers", help="scalers.json to reuse unchanged (default: fit on the cities built)")
     a = ap.parse_args()
     raw_dirs = [p for p in Path(a.raw).iterdir() if p.is_dir()]
     have = lambda c: any((d / "lst" / "aqua_day" / c).exists() for d in raw_dirs)
@@ -54,7 +56,7 @@ def main():
             src = built[c]["meta"]["sources"]
             print(f"[{i}/{len(cities)}] {100 * i / len(cities):.0f}% of cities built: {c} after {time.time() - start:.0f}s; "
                   f"missing {[k for k, v in src.items() if not v]}; phi {built[c]['meta']['phi']}", flush=True)
-    sc = cube.scalers(built)
+    sc = json.loads(Path(a.scalers).read_text())["scalers"] if a.scalers else cube.scalers(built)
     print("saving all cities in parallel (about 1 min)", flush=True)
     with ThreadPoolExecutor(len(built)) as pool:
         report = dict(zip(built, pool.map(lambda c: cube.apply_and_save(built[c], sc, out / f"{c}.npz"), built)))
