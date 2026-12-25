@@ -32,3 +32,6 @@ graft/.graph/
 
 # Kaggle upload bundle
 urban-heat-india*.zip
+
+runs_results_csv.zip
+runs_results.zip
