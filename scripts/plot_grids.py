@@ -1,6 +1,4 @@
 """Phase 1 check figure (PNG) and interactive satellite map (HTML)."""
-import sys
-from pathlib import Path
 
 import folium
 import geopandas as gpd
@@ -9,9 +7,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.boundaries import load_boundary
-from src.config import DATA, ROOT, city, city_names
+from urban_heat.config import DATA, ROOT, city, city_names
+from urban_heat.data.boundaries import load_boundary
 
 SEA, LAND, IN = "#9ecae1", "#eeeeea", "#e6a15c"
 

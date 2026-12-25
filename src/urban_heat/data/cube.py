@@ -1,9 +1,9 @@
-"""Phases 3, 4 and 6 (core): from raw downloads to the training cubes that src/train.py reads.
+"""Phases 3, 4 and 6 (core): from raw downloads to the training cubes that urban_heat.train reads.
 
 Master plan "Exact recipe 1". One cube per city, data/cubes/<city>.npz:
   dates (T,)              start of each official 8-day window (46 a year)
-  dyn T,58,H,W float16    channels in src/channels.DYNAMIC order
-  static 13,H,W           channels in src/channels.STATIC order
+  dyn T,58,H,W float16    channels in urban_heat.channels.DYNAMIC order
+  static 13,H,W           channels in urban_heat.channels.STATIC order
   future T,3,8,H,W        GFS per horizon (zeros + f_available 0 until GFS is downloaded)
   wind T,2,2,H,W          day/night u,v near overpass, / 5 m/s (zeros without ERA5-Land)
   damped T,6,H,W          damped-persistence forecast of each target
@@ -13,13 +13,14 @@ Index t is the forecast date: inputs use windows t-7..t, targets t+1..t+3.
 Missing sources give zero channels with mask 0 (LST) or are simply zero (others); scalers.json lists which.
 """
 import datetime as dt
+import shutil
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .channels import DYNAMIC, FUTURE, SENSORS, STATIC
-from .config import city_names
+from ..channels import DYNAMIC, FUTURE, SENSORS, STATIC
+from ..config import city_names
 
 TRAIN = (2003, 2019)
 CAP = 120.0                    # staleness cap, days
@@ -139,6 +140,12 @@ def season(beta, doy):
     return np.einsum("tk,hwk->thw", harmonics(doy), beta).astype("float32")
 
 
+def season_lst(dyn, sc, per):
+    """Normal-season LST in deg C from a scaled cube, (..., C, H, W) -> (..., H, W); per = day/night."""
+    mu, sd = sc[f"season_{per}"]
+    return dyn[..., DYNAMIC.index(f"season_{per}"), :, :] * sd + mu
+
+
 def city_lst_quantiles(dyn, starts, land, sc, per):
     """Percentiles 0..100 of a city's own observed Aqua LST (deg C, clear land cells, training years, per = day/night).
 
@@ -147,9 +154,7 @@ def city_lst_quantiles(dyn, starts, land, sc, per):
     """
     starts = np.asarray(starts)
     tr = np.flatnonzero((starts >= np.datetime64(f"{TRAIN[0]}-01-01")) & (starts < np.datetime64(f"{TRAIN[1] + 1}-01-01")))
-    mu, sd = sc[f"season_{per}"]
-    seas = dyn[tr, DYNAMIC.index(f"season_{per}")] * sd + mu
-    lst = seas + dyn[tr, DYNAMIC.index(f"anom_aqua_{per}")] * ANOM_SCALE
+    lst = season_lst(dyn, sc, per)[tr] + dyn[tr, DYNAMIC.index(f"anom_aqua_{per}")] * ANOM_SCALE
     seen = (dyn[tr, DYNAMIC.index(f"mask_aqua_{per}")] > 0) & land[None]
     return np.percentile(lst[seen], np.arange(101)).astype("float32")
 
@@ -336,7 +341,7 @@ def gfs_future(raw, key, starts, normal):
 def static_maps(raw, key, cells, spec, year=2015):
     """13 fixed maps. Built layers use the GHSL epoch at or before `year`; land cover the year before."""
     H, W = spec.height, spec.width
-    grid = lambda col: _to_grid(cells, col, H, W)
+    grid = lambda col: to_grid(cells, col, H, W)
     out = {n: np.zeros((H, W), "float32") for n in STATIC}
     p = Path(raw) / "static"
     if (f := p / "dem" / key / "0.npz").exists():
@@ -360,13 +365,30 @@ def static_maps(raw, key, cells, spec, year=2015):
     return np.nan_to_num(np.stack([out[n] for n in STATIC])).astype("float32")     # no-data never reaches the model
 
 
-def _to_grid(cells, col, H, W, fill=0.0):
+def to_grid(cells, col, H, W, fill=0.0):
     a = np.full((H, W), fill, "float32")
     a[cells["row"].values, cells["col"].values] = cells[col].astype("float32").values
     return a
 
 
 # ---------- one city ----------
+
+def merged_view(raw_dirs, city, tmp):
+    """Return a folder whose lst/, table/, static/ trees list every download folder's files for `city`."""
+    view = tmp / city
+    if view.exists():
+        shutil.rmtree(view)
+    for d in raw_dirs:
+        for f in d.glob(f"*/*/{city}/*"):
+            dst = view / f.relative_to(d)
+            if not dst.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    dst.hardlink_to(f)
+                except OSError:
+                    shutil.copy2(f, dst)
+    return view
+
 
 def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, log=None):
     """Unscaled cube for one city (scaling needs all cities, see scalers)."""
@@ -375,7 +397,7 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
     T = len(starts)
     doy = np.array([(s - s.astype("datetime64[Y]")).astype(int) + 4 for s in starts])   # window middle
     train = (starts >= np.datetime64(f"{TRAIN[0]}-01-01")) & (starts < np.datetime64(f"{TRAIN[1] + 1}-01-01"))
-    land = _to_grid(cells, "land", H, W) > 0.5
+    land = to_grid(cells, "land", H, W) > 0.5
     dw = sorted((Path(raw) / "static" / "dynamic_world" / key).glob("*.npz"))
     cls = None
     if dw:
@@ -417,7 +439,7 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
     if wx is not None:
         ins = cells[cells["inside_city"].astype(bool)]
         nx, ny = float(ins["nx"].mean()), float(ins["ny"].mean()); r = np.hypot(nx, ny) or 1.0
-        near_sea = np.exp(-_to_grid(cells, "d_sea_km", H, W) / 20)
+        near_sea = np.exp(-to_grid(cells, "d_sea_km", H, W) / 20)
         for n in ("t2m", "rh", "wind_speed", "rain_log1p", "soil_moisture", "solar"):
             dyn[n][:] = np.nan_to_num(wx[n].values)[:, None, None]
         for p, tag in enumerate(("day", "night")):

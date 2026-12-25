@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+from urban_heat.config import ROOT
+
 R = ROOT / "runs"
 out = []
 w = out.append

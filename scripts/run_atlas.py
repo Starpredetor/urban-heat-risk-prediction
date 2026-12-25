@@ -12,26 +12,20 @@ Writes runs/atlas/: suhi.csv, trends.csv, drivers.csv, clear_share.csv, wind_hou
 <city>_atlas.npz (maps for the dashboard) and figures.
 """
 import argparse
-import json
 import shutil
-import sys
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
-from run_phase3 import _merged_view
-from src import cube
-from src.channels import STATIC
-from src.config import DATA, city, city_names
-from src.grid import GridSpec
-from src.hotspots import gi_star
+from urban_heat.channels import STATIC
+from urban_heat.config import DATA, ROOT, city, city_names
+from urban_heat.data import cube
+from urban_heat.data.grid import load_specs
+from urban_heat.evaluation.hotspots import gi_star
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 YEARS = (2003, 2020)
@@ -65,11 +59,11 @@ LINKS = ROOT / "runs" / "_atlas_links"          # temporary: one folder view of 
 def one_city(c):
     t0 = time.time(); log = lambda m: print(f"  {c}: {m} ({time.time() - t0:.0f}s)", flush=True)
     raw_dirs = [p for p in (DATA / "raw").iterdir() if p.is_dir()]
-    view = _merged_view(raw_dirs, c, LINKS)
-    spec = GridSpec(**json.loads((DATA / "grids" / "specs.json").read_text())[c])
+    view = cube.merged_view(raw_dirs, c, LINKS)
+    spec = load_specs()[c]
     cells = gpd.read_file(DATA / "grids" / f"{c}.gpkg")
     H, W = spec.height, spec.width
-    grid = lambda col: cube._to_grid(cells, col, H, W)
+    grid = lambda col: cube.to_grid(cells, col, H, W)
     land = grid("land") > 0.5; inside = (grid("inside_city") > 0.5) & land; d_sea = grid("d_sea_km")
     st = cube.static_maps(view, c, cells, spec, year=2015)
     built, elev, water = st[STATIC.index("built_frac")], st[STATIC.index("elevation")], st[STATIC.index("lc_water")]

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 
 
@@ -27,3 +27,17 @@ def city(name):
     if name not in cfg:
         raise KeyError(f"unknown city {name!r}; choose from {list(cfg)}")
     return {"key": name, **cfg[name]}
+
+
+def experiment(path, cubes=None, variant=None, track=None):
+    """An experiment file from config/experiments, with command-line overrides applied."""
+    cfg = yaml.safe_load(Path(path).read_text())
+    if cubes: cfg["data"]["cubes"] = cubes
+    if variant: cfg["model"]["variant"] = variant
+    if track: cfg["track"] = track
+    return cfg
+
+
+def run_name(cfg):
+    """Folder of an experiment's trained seeds under runs/."""
+    return f"{cfg['name']}_{cfg['model']['variant']}_track{cfg['track']}"

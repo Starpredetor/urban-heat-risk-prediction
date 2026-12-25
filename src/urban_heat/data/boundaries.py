@@ -4,7 +4,7 @@ from shapely import make_valid
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import unary_union
 
-from .config import DATA, city
+from ..config import DATA, city
 
 
 def _polygons(geom):

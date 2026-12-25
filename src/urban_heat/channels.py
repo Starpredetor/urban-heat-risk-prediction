@@ -18,7 +18,7 @@ STATIC = ["elevation", "slope", "built_frac", "built_height", "log_population",
 FUTURE = ["f_t2m", "f_rh", "f_wind", "f_rain_log1p", "f_cloud", "f_solar", "f_onshore", "f_available"]
 COASTAL_DYNAMIC = ["onshore_day", "onshore_night", "sea_breeze", "land_sea_dt"]
 COASTAL_STATIC = ["near_sea", "near_tidal"]
-TARGETS = ["day_h1", "day_h2", "day_h3", "night_h1", "night_h2", "night_h3"]
+TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]          # the six forecasts, in cube order
 T_IN, HORIZONS = 8, 3
 
 

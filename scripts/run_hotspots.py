@@ -12,22 +12,19 @@ No model is changed: evaluation only.
 """
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
-from run_baselines import TARGETS
-from run_train import load_cubes, prepare, split_times
-from src.channels import DYNAMIC, T_IN
-from src.hotspots import gi_star, reliability
-from src.models.heatnet import VARIANTS, HeatNet
+from urban_heat.channels import TARGETS
+from urban_heat.config import experiment
+from urban_heat.data.cube import season_lst
+from urban_heat.data.dataset import load_cubes, prepare, split_times
+from urban_heat.evaluation.hotspots import gi_star, reliability
+from urban_heat.models.ensemble import load_ensemble, predict, set_dropout
 
 MIN_SEEN = 0.6
 
@@ -41,36 +38,20 @@ def main():
     ap.add_argument("--passes", type=int, default=10, help="MC-dropout passes per seed")
     ap.add_argument("--map-city", default="mumbai")
     a = ap.parse_args()
-    cfg = yaml.safe_load(Path(a.config).read_text())
-    if a.cubes: cfg["data"]["cubes"] = a.cubes
-    name = f"{cfg['name']}_{cfg['model']['variant']}_track{cfg['track']}"
+    cfg = experiment(a.config, a.cubes)
     runs = Path(a.runs); out = runs / f"hotspots_{cfg['name']}"; out.mkdir(parents=True, exist_ok=True)
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
     sc = json.loads((Path(cfg["data"]["cubes"]) / "scalers.json").read_text())["scalers"]
 
     say("step 1/4: loading cubes and seeds")
-    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"])
+    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"], float32=True)
     cubes = prepare(cubes, dates, cfg, 0)
-    for c in cubes.values():
-        for k in ("dyn", "future", "static", "wind", "damped", "y", "w"):
-            c[k] = c[k].astype("float32")
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    m = cfg["model"]; nets = []
-    for f in sorted((runs / name).glob("seed*/best.pt")):
-        net = HeatNet(ch=m.get("channels", 48), drop=m.get("dropout", 0.15), future=cfg["track"] == "B", **VARIANTS[m["variant"]])
-        net.load_state_dict(torch.load(f, map_location=device, weights_only=False)["model"]); nets.append(net.to(device).eval())
-    def set_dropout(on):                              # MC dropout: only dropout layers switch, the rest stays in eval mode
-        for net in nets:
-            for mod in net.modules():
-                if isinstance(mod, torch.nn.modules.dropout._DropoutNd):
-                    mod.train(on)
+    nets = load_ensemble(cfg, runs, device)
     say(f"  {len(nets)} seeds x {a.passes} passes = {len(nets) * a.passes} members on {device}")
 
-    def season(c, t):                                  # unscaled normal-season LST (deg C), day and night
-        out = []
-        for p in ("day", "night"):
-            mu, sd = sc[f"season_{p}"]; out.append(c["dyn"][t, DYNAMIC.index(f"season_{p}")] * sd + mu)
-        return out
+    def season(c, t, k):                               # normal-season LST (deg C) for target k's time of day
+        return season_lst(c["dyn"][t], sc, "day" if k < 3 else "night")
 
     train = {n: split_times(dates[n], cfg["data"]["train_years"]) for n in cubes}
     periods = {"calibration": a.calib_years, "test": a.years}
@@ -86,7 +67,7 @@ def main():
                 h = k % 3 + 1; use = (c["w"][t, k] > 0) & land
                 if use.sum() < MIN_SEEN * land.sum():
                     continue
-                hot, _ = gi_star((season(c, t + h)[k // 3] + c["y"][t, k])[None], use[None])
+                hot, _ = gi_star((season(c, t + h, k) + c["y"][t, k])[None], use[None])
                 clim[month[t + h], k] += hot[0]; cnt[month[t + h], k] += use
         clims[n] = clim / np.maximum(cnt, 1)
     total = sum(len(split_times(dates[n], yrs)) for n in cubes for yrs in periods.values()); done = 0
@@ -97,20 +78,15 @@ def main():
             T = split_times(dates[n], yrs)
             say(f"step 3/4: {period} {yrs[0]}-{yrs[1]}: {n}: ensemble hotspot probability ({len(T)} dates)")
             for i, t in enumerate(T):
-                args = [torch.from_numpy(np.ascontiguousarray(v))[None].to(device) for v in
-                        (c["dyn"][t - T_IN + 1:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t])]
-                city = torch.tensor([c["city"]], device=device)
-                with torch.no_grad():
-                    set_dropout(True)
-                    mem = np.stack([net(*args[:4], city, args[4])[0][0].float().cpu().numpy()
-                                    for net in nets for _ in range(a.passes)])                  # (M, 6, H, W)
-                    set_dropout(False)
-                    det = np.stack([net(*args[:4], city, args[4])[0][0].float().cpu().numpy() for net in nets]).mean(0)
+                set_dropout(nets, True)
+                mem = predict(nets, c, t, device, a.passes)[0]                                  # (M, 6, H, W)
+                set_dropout(nets, False)
+                det = predict(nets, c, t, device)[0].mean(0)
                 for k in range(6):
                     h = k % 3 + 1; use = (c["w"][t, k] > 0) & land
                     if use.sum() < MIN_SEEN * land.sum():
                         continue
-                    s_ = season(c, t + h)[k // 3]
+                    s_ = season(c, t + h, k)
                     obs_hot, _ = gi_star((s_ + c["y"][t, k])[None], use[None])
                     mem_hot, _ = gi_star(s_ + mem[:, k], use[None])
                     det_hot, _ = gi_star((s_ + det[k])[None], use[None])

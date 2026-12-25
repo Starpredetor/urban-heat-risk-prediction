@@ -9,11 +9,8 @@ import argparse
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-import yaml
-
-ROOT = Path(__file__).resolve().parents[1]
+from urban_heat.config import ROOT, experiment, run_name
 
 
 def finished(out):
@@ -30,16 +27,16 @@ def main():
     ap.add_argument("--parallel", type=int, default=2, help="runs trained at the same time on the GPU")
     ap.add_argument("--no-compare", action="store_true")
     a = ap.parse_args()
-    cfg = yaml.safe_load(Path(a.config).read_text())
+    folder = lambda v, s: ROOT / a.out / run_name(experiment(a.config, variant=v)) / f"seed{s}"
     jobs = [(v, s) for s in a.seeds for v in a.variants]        # seed-major: after one pass every variant has a seed
-    todo = [(v, s) for v, s in jobs if not finished(ROOT / a.out / f"{cfg['name']}_{v}_track{cfg['track']}" / f"seed{s}")]
+    todo = [(v, s) for v, s in jobs if not finished(folder(v, s))]
     print(f"{len(jobs)} runs planned, {len(jobs) - len(todo)} already finished, {len(todo)} to train", flush=True)
     t0 = time.time(); running, done = {}, 0
     queue = list(todo)
     while queue or running:
         while queue and len(running) < a.parallel:          # several runs share the GPU; each keeps its own recipe
             v, s = queue.pop(0)
-            out = ROOT / a.out / f"{cfg['name']}_{v}_track{cfg['track']}" / f"seed{s}"; out.mkdir(parents=True, exist_ok=True)
+            out = folder(v, s); out.mkdir(parents=True, exist_ok=True)
             con = (out / "console.txt").open("a")
             running[(v, s)] = (subprocess.Popen([sys.executable, "-u", "scripts/run_train.py", "--config", a.config, "--variant", v,
                                                  "--seed", str(s), "--cubes", a.cubes, "--out", a.out],

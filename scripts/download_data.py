@@ -1,17 +1,16 @@
 """Phase 2: download everything. Runs in Kaggle notebooks 01-03 (CPU, Internet on) or locally.
 
-    python scripts/run_phase2.py catalogue                      # check every ID, band and date; stop on mismatch
-    python scripts/run_phase2.py cost --city mumbai --year 2019 # one city-year of core data, timed
-    python scripts/run_phase2.py download --group lst --years 2003 2026 [--cities ...] [--datasets ...]
-    python scripts/run_phase2.py align                          # every array matches its grid
-    python scripts/run_phase2.py status --out data/raw          # progress of every download, any time
-    python scripts/run_phase2.py landmask --cities hyderabad    # final JRC land mask for new cities
+    python scripts/download_data.py catalogue                      # check every ID, band and date; stop on mismatch
+    python scripts/download_data.py cost --city mumbai --year 2019 # one city-year of core data, timed
+    python scripts/download_data.py download --group lst --years 2003 2026 [--cities ...] [--datasets ...]
+    python scripts/download_data.py align                          # every array matches its grid
+    python scripts/download_data.py status --out data/raw          # progress of every download, any time
+    python scripts/download_data.py landmask --cities hyderabad    # final JRC land mask for new cities
 
 Earth Engine sign-in: EE_PROJECT and EE_KEY environment variables (Kaggle notebooks set them from Secrets).
 Output goes to --out (default /kaggle/working/uhi-raw, else ./data/raw). Re-runs skip finished rows of log.csv.
 """
 import argparse
-import json
 import os
 import sys
 import time
@@ -20,12 +19,10 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from src import download as dl
-from src import ee_io
-from src.config import DATA, city_names
-from src.grid import GridSpec
+from urban_heat.config import DATA, ROOT, city_names
+from urban_heat.data import download as dl
+from urban_heat.data import ee_io
+from urban_heat.data.grid import load_specs
 
 GROUPS = ("lst", "weather", "surface", "static")
 
@@ -39,10 +36,6 @@ def load_env():
             name, sep, value = line.partition("=")
             if sep and name.strip() == "EE_PROJECT":
                 os.environ.setdefault("EE_PROJECT", value.strip().strip('"'))
-
-
-def specs():
-    return {k: GridSpec(**v) for k, v in json.loads((DATA / "grids" / "specs.json").read_text()).items()}
 
 
 def core(group=None):
@@ -90,7 +83,7 @@ def main():
     elif a.step == "cost":
         tasks = dl.make_tasks([a.city], a.datasets or core(a.group), [a.year], cat)
         t0 = time.time()
-        log = dl.run(tasks, specs(), out / "cost_test", par)
+        log = dl.run(tasks, load_specs(), out / "cost_test", par)
         mins = (time.time() - t0) / 60
         done = log[log.status == "done"]
         n_cities = len(city_names(include_test=True))
@@ -106,18 +99,18 @@ def main():
         y0, y1 = a.years or cat["years"]
         years = list(range(y0, y1 + 1))
         tasks = dl.make_tasks(cities, datasets, years, cat)
-        log = dl.run(tasks, specs(), out, par)
+        log = dl.run(tasks, load_specs(), out, par)
         print(log.status.value_counts().to_string())
         if (log.status == "failed").any():
             print("Some rows failed: run the same cell again; finished rows are skipped. Errors are in log.csv.")
 
     elif a.step == "align":
-        bad = dl.check_alignment(out, specs())
+        bad = dl.check_alignment(out, load_specs())
         print("alignment test:", "PASS" if bad.empty else f"FAIL\n{bad.to_string(index=False)}")
         sys.exit(1 if len(bad) else 0)
 
     elif a.step == "landmask":
-        sp = specs()
+        sp = load_specs()
         for n in a.cities or ["hyderabad"]:
             path = DATA / "grids" / f"{n}.gpkg"
             c = ee_io.refine_land(gpd.read_file(path), ee_io.jrc_water_fraction(sp[n]))

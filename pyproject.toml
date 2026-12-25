@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urban-heat"
+version = "0.2.0"
+description = "Land surface temperature forecasts and hotspot probabilities for Indian cities on a 1 km grid"
+requires-python = ">=3.12"
+dependencies = [
+    "affine",
+    "earthengine-api",
+    "geopandas",
+    "lightgbm",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pyproj",
+    "pyyaml",
+    "rasterio",
+    "scikit-learn",
+    "scipy",
+    "shapely>=2",
+    "torch",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.40", "plotly>=5.20"]
+explain = ["shap"]
+maps = ["folium"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts", "tests"]
+markers = ["slow: trains small models on made-up data (minutes); skip with -m 'not slow'"]
+
+[tool.ruff]
+line-length = 180
+extend-exclude = ["notebooks", "graft"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

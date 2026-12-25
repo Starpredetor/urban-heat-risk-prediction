@@ -1,20 +1,17 @@
-"""Phase 1: build grids, masks and blocks. Usage: python scripts/run_phase1.py [--only hyderabad]
+"""Phase 1: build grids, masks and blocks. Usage: python scripts/build_grids.py [--only hyderabad]
 
 --only rebuilds the named cities and merges them into specs.json and summary.csv, leaving the other
 cities (and their final Kaggle land masks) untouched."""
 import argparse
 import json
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import rasterio
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.coast import add_coast
-from src.config import DATA, city, city_names
-from src.grid import build_blocks, build_grid, mark_shared, to_raster
+from urban_heat.config import DATA, city, city_names
+from urban_heat.data.coast import add_coast
+from urban_heat.data.grid import build_blocks, build_grid, mark_shared, to_raster
 
 
 def main():

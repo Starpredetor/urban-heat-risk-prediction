@@ -3,6 +3,7 @@
 The grid is the contract of the project: every raster of a city must have exactly
 the shape and transform that grid_spec() returns.
 """
+import json
 import math
 from dataclasses import asdict, dataclass
 
@@ -12,7 +13,7 @@ import pandas as pd
 from shapely.geometry import box
 
 from .boundaries import load_boundary, load_wards
-from .config import city, grid_params
+from ..config import DATA, city, grid_params
 
 
 @dataclass(frozen=True)
@@ -110,3 +111,8 @@ def to_raster(cells, spec, column, fill=0, dtype="float32"):
     out = np.full((spec.height, spec.width), fill, dtype)
     out[cells["row"], cells["col"]] = cells[column].to_numpy()
     return out
+
+
+def load_specs():
+    """City -> GridSpec, as written by scripts/build_grids.py."""
+    return {k: GridSpec(**v) for k, v in json.loads((DATA / "grids" / "specs.json").read_text()).items()}

@@ -10,7 +10,7 @@ from pyproj import Geod, Transformer
 from shapely.geometry import box
 
 from .boundaries import load_boundary
-from .config import DATA, city
+from ..config import DATA, city
 
 
 def _load(fname, epsg, bounds=(66, 5, 96, 33)):

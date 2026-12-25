@@ -15,7 +15,9 @@ import numpy as np
 import torch
 
 from .channels import T_IN
+from .evaluation.metrics import skill, squared_errors
 from .losses import gaussian_crps, masked_huber
+from .models.ensemble import predict
 
 
 @dataclass
@@ -71,7 +73,6 @@ class CropSampler:
         return x, torch.tensor([r[1] for r in rows], device=device)
 
 
-@torch.no_grad()
 def evaluate(model, cubes, times, device):
     """Skill over climatology per city: 1 - RMSE / RMSE(anomaly = 0). Full grids, no crops."""
     model.eval()
@@ -79,14 +80,9 @@ def evaluate(model, cubes, times, device):
     for n, c in cubes.items():
         se = np.zeros(6); s0 = np.zeros(6); cnt = np.zeros(6)
         for t in times[n]:
-            a = [torch.from_numpy(np.ascontiguousarray(v, dtype="float32"))[None].to(device) for v in
-                 (c["dyn"][t - T_IN + 1:t + 1], c["static"], c["future"][t], c["wind"][t], c["damped"][t])]
-            m, _ = model(*a[:4], torch.tensor([c["city"]], device=device), a[4])
-            m, seen = m[0].float().cpu().numpy(), c["w"][t] > 0
-            se += (((m - c["y"][t]) ** 2) * seen).sum((1, 2)); s0 += ((c["y"][t] ** 2) * seen).sum((1, 2))
-            cnt += seen.sum((1, 2))
-        ok = cnt > 0
-        out[n] = {"rmse": np.sqrt(se / np.maximum(cnt, 1)), "skill": np.where(ok, 1 - np.sqrt(se / np.maximum(s0, 1e-9)), np.nan)}
+            a, b = squared_errors(predict([model], c, t, device)[0][0], c["y"][t], c["w"][t])
+            se += a; s0 += b; cnt += (c["w"][t] > 0).sum((1, 2))
+        out[n] = {"rmse": np.sqrt(se / np.maximum(cnt, 1)), "skill": np.where(cnt > 0, skill(se, s0), np.nan)}
     return out
 
 

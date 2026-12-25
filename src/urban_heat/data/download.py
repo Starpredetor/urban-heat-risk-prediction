@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .config import ROOT
+from ..config import ROOT
 
 try:                                   # tests run without Earth Engine
     import ee

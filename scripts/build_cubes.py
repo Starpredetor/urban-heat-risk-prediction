@@ -1,7 +1,7 @@
 """Phases 3-6 (core): raw downloads -> training cubes. Usage:
 
-    python scripts/run_phase3.py --cities mumbai navi_mumbai kochi chennai kolkata
-    python scripts/run_phase3.py                      # every city with Aqua data downloaded
+    python scripts/build_cubes.py --cities mumbai navi_mumbai kochi chennai kolkata
+    python scripts/build_cubes.py                      # every city with Aqua data downloaded
 
 Reads data/raw/*/ (all download folders), writes data/cubes/<city>.npz and data/cubes/scalers.json.
 Scalers are pooled over the cities built together, so build the final set of cities in one run. Cubes for a model that
@@ -13,17 +13,14 @@ import shutil
 import warnings
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 import json
-import sys
 import time
 from pathlib import Path
 
 import geopandas as gpd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from src import cube
-from src.config import DATA, city_names
-from src.grid import GridSpec
+from urban_heat.config import DATA, city_names
+from urban_heat.data import cube
+from urban_heat.data.grid import load_specs
 
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)   # all-NaN pixels in early years are expected
@@ -42,7 +39,7 @@ def main():
     raw_dirs = [p for p in Path(a.raw).iterdir() if p.is_dir()]
     have = lambda c: any((d / "lst" / "aqua_day" / c).exists() for d in raw_dirs)
     cities = a.cities or [c for c in city_names(include_test=True) if have(c)]
-    specs = {k: GridSpec(**v) for k, v in json.loads((DATA / "grids" / "specs.json").read_text()).items()}
+    specs = load_specs()
     out = Path(a.out)
 
     workers = max(1, min(a.workers or len(cities), len(cities), os.cpu_count() or 1))
@@ -73,28 +70,11 @@ def build_one(c, spec, raw_dirs, out, years, weather):
     t0 = time.time()
     print(f"{c}: building", flush=True)
     cells = gpd.read_file(DATA / "grids" / f"{c}.gpkg")
-    merged = _merged_view(raw_dirs, c, out / "_tmp_links")   # a city's files may sit in several download folders
+    merged = cube.merged_view(raw_dirs, c, out / "_tmp_links")   # a city's files may sit in several download folders
     b = cube.build_city(merged, c, cells, spec, years, cube.city_code(c), weather=weather,
                         log=lambda m: print(f"{m}  ({time.time() - t0:.0f}s)", flush=True))
     print(f"{c}: built in {time.time() - t0:.0f}s", flush=True)
     return b
-
-
-def _merged_view(raw_dirs, city, tmp):
-    """Return a folder whose lst/, table/, static/ trees list every download folder's files for `city`."""
-    view = tmp / city
-    if view.exists():
-        shutil.rmtree(view)
-    for d in raw_dirs:
-        for f in d.glob(f"*/*/{city}/*"):
-            dst = view / f.relative_to(d)
-            if not dst.exists():
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    dst.hardlink_to(f)
-                except OSError:
-                    shutil.copy2(f, dst)
-    return view
 
 
 if __name__ == "__main__":
