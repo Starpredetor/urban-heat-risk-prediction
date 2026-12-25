@@ -33,6 +33,12 @@ def gi_star(x, use, alpha=0.05):
     return hot, z
 
 
+def total_sd(mean, sigma):
+    """Forecast standard deviation from members' means and sigmas (axis 0): spread between members plus the
+    uncertainty each member itself predicts (variance of a mixture)."""
+    return np.sqrt(np.var(mean, 0) + np.mean(np.square(sigma), 0))
+
+
 def reliability(prob, obs, bins=10):
     """Rows of (bin centre, mean forecast probability, observed frequency, count)."""
     edges = np.linspace(0, 1, bins + 1); idx = np.clip(np.digitize(prob, edges) - 1, 0, bins - 1)

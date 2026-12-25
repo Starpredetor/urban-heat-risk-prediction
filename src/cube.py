@@ -47,6 +47,14 @@ def window_end(starts):
     return np.minimum(ends, nxt)
 
 
+def target_window(start, h):
+    """First and last day of the official window h steps after the one starting on `start`.
+    Not start + 8h days: the last window of each year is short, so the count restarts on 1 January."""
+    year = start.astype("datetime64[Y]").astype(int) + 1970
+    starts = windows((year, year + 1)); i = int(np.flatnonzero(starts == start)[0]) + h
+    return starts[i], window_end(starts)[i] - np.timedelta64(1, "D")
+
+
 def load_daily(raw, sensor, city_key):
     """All monthly files of one sensor/period -> dates (D,), lst, q, vt (D,H,W). None if not downloaded."""
     files = sorted(Path(raw).glob(f"lst/{sensor}/{city_key}/*.npz"))
@@ -226,6 +234,12 @@ def carry_forward(a):
     return out, age
 
 
+def fill_with_train_mean(a, train):
+    """Fill missing values with the mean over training windows, so later years never leak into earlier inputs."""
+    v = a[train]; v = v[np.isfinite(v)]
+    return np.where(np.isfinite(a), a, v.mean() if v.size else 0.0)
+
+
 def stack_series(raw, name, key, band, starts, shape):
     """8-day stack files (one per year, already on the official windows) -> (T, H, W), NaN where missing."""
     out = np.full((len(starts), *shape), np.nan, "float32")
@@ -239,7 +253,7 @@ def stack_series(raw, name, key, band, starts, shape):
     return out
 
 
-def surface(raw, key, starts, shape):
+def surface(raw, key, starts, shape, train):
     """ndvi (MODIS, 16-day), ndbi/ndwi (Landsat 8/9, 2013 on), albedo, aod: carried forward from the past only.
     landsat_age = days since the last clear Landsat value, capped at 120, / 120."""
     out, found = {}, {}
@@ -258,7 +272,7 @@ def surface(raw, key, starts, shape):
     for name, band, ch in (("albedo", "Albedo_WSA_shortwave", "albedo"), ("aerosol", "Optical_Depth_055", "aod")):
         v, _ = carry_forward(stack_series(raw, name, key, band, starts, shape))
         found[name] = bool(np.isfinite(v).any())
-        out[ch] = np.where(np.isfinite(v), v, np.nanmean(v) if found[name] else 0.0)   # before the first value: city mean
+        out[ch] = fill_with_train_mean(v, train)                    # before the first value: city mean
     return out, found
 
 
@@ -424,13 +438,13 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
         ex = era5_extra(raw, key, starts)
         for n in ("cloud", "blh"):
             if n in ex:
-                dyn[n][:] = np.nan_to_num(ex[n], nan=np.nanmean(ex[n]))[:, None, None]
+                dyn[n][:] = fill_with_train_mean(ex[n], train)[:, None, None]
         if "sst" in ex:
             dt_ls = wx["t2m"].values - ex["sst"]
-            dyn["land_sea_dt"][:] = np.nan_to_num(dt_ls, nan=np.nanmean(dt_ls))[:, None, None]
+            dyn["land_sea_dt"][:] = fill_with_train_mean(dt_ls, train)[:, None, None]
         meta["sources"]["era5"], meta["sources"]["oisst"] = "cloud" in ex, "sst" in ex
 
-    surf, found = surface(raw, key, starts, (H, W))
+    surf, found = surface(raw, key, starts, (H, W), train)
     for n, a in surf.items():
         dyn[n] = np.where(land, a, 0).astype("float32")
     meta["sources"].update(found)
