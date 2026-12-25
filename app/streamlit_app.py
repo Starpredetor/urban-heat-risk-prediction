@@ -16,7 +16,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 LIVE, RUNS = ROOT / "data" / "live", ROOT / "runs"
 TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]
-LST_RANGE = (20, 50)                                       # fixed colour scale so cities are comparable
+LST_RANGE = (20, 50)                                       # fixed colour scale for raw deg C maps
+# Hot and cold are judged against each city's own 2003-2019 LST (percentile 0-100), not a national deg C scale:
+# 38 deg C is hot for Mumbai but ordinary for Jaipur.
+LEVELS = [(10, "cold"), (25, "cool"), (75, "normal"), (90, "warm"), (101, "hot")]
+
+
+def level(p):
+    return "-" if not np.isfinite(p) else next(name for top, name in LEVELS if p < top)
 st.set_page_config(page_title="Urban Heat India", layout="wide")
 
 
@@ -76,7 +83,9 @@ if page == "India overview":
             continue
         arr, meta, wards = L
         lat, lon = centre(c)
+        pct = float(np.nanmean(arr["heat_pct"][0])) if "heat_pct" in arr else np.nan
         rows.append({"city": names[c], "key": c, "lat": lat, "lon": lon, "forecast made from": meta["forecast_date"],
+                     "heat vs city normal (percentile, day, 8 days)": pct, "level": level(pct),
                      "mean hotspot probability (day, 8 days)": float(np.nanmean(arr["hot_prob"][0])),
                      "forecast mean LST day, 8 days (deg C)": float(np.nanmean(arr["lst_mean"][0])),
                      "hottest ward": wards["ward"].iloc[0] if len(wards) else "-"})
@@ -84,13 +93,18 @@ if page == "India overview":
         st.warning("No live forecasts yet. Run: python -u scripts/run_update.py --config config/experiments/main3.yaml")
     else:
         df = pd.DataFrame(rows)
-        fig = px.scatter_map(df, lat="lat", lon="lon", color="forecast mean LST day, 8 days (deg C)", size=[18] * len(df),
-                                hover_name="city", hover_data={"hottest ward": True, "lat": False, "lon": False},
-                                color_continuous_scale="inferno", range_color=LST_RANGE, zoom=3.6, height=520,
+        rel = df["heat vs city normal (percentile, day, 8 days)"].notna().all()
+        fig = px.scatter_map(df, lat="lat", lon="lon", size=[18] * len(df),
+                                color="heat vs city normal (percentile, day, 8 days)" if rel else "forecast mean LST day, 8 days (deg C)",
+                                hover_name="city", hover_data={"hottest ward": True, "level": True, "lat": False, "lon": False},
+                                color_continuous_scale="RdBu_r" if rel else "inferno", range_color=(0, 100) if rel else LST_RANGE,
+                                zoom=3.6, height=520,
                                 center={"lat": 21, "lon": 79})
         fig.update_layout(map_style="open-street-map", margin=dict(l=0, r=0, t=0, b=0))
         st.plotly_chart(fig, width="stretch")
         st.dataframe(df.drop(columns=["key", "lat", "lon"]).round(2), hide_index=True, width="stretch")
+        st.caption("Colour is relative to each city's own climate: 90+ means hotter than 90% of that city's 2003-2019 "
+                   "observations, 10 or less means colder than 90% of them.")
 
 elif page in ("Forecast", "Heat risk (hotspots)"):
     c = st.sidebar.selectbox("City", cities, format_func=lambda k: names[k])
@@ -109,14 +123,24 @@ elif page in ("Forecast", "Heat risk (hotspots)"):
         a.plotly_chart(grid_map(arr[f"obs_{per}"], f"latest observed LST, {per}", rng=LST_RANGE, unit="deg C"), width="stretch")
         b.plotly_chart(grid_map(arr["lst_mean"][k], f"forecast LST, {h} days ahead", rng=LST_RANGE, unit="deg C"), width="stretch")
         c3.plotly_chart(grid_map(arr["lst_sd"][k], "uncertainty (ensemble spread)", scale="Blues", unit="deg C"), width="stretch")
+        if "heat_pct" in arr:
+            th = meta.get("city_lst_deg_c", {}).get(per, {})
+            st.plotly_chart(grid_map(arr["heat_pct"][k], f"heat vs {names[c]}'s own normal (percentile), {h} days ahead",
+                                     scale="RdBu_r", rng=(0, 100), unit="percentile"), width="stretch")
+            if th:
+                st.caption(f"For {names[c]} ({per}): cold below {th['p10']} deg C (P10), typical {th['p50']} deg C, "
+                           f"hot above {th['p90']} deg C (P90), from 2003-2019 observations.")
         st.info("Forecasts are 8-day mean land surface temperature at the satellite overpass (about 13:30 by day, "
                 "01:30 at night). Typical skill over the normal season is modest; see Model performance.")
     else:
         a, b = st.columns([3, 2])
         a.plotly_chart(grid_map(arr["hot_prob"][k], f"probability of being a hotspot, {h} days ahead", scale="Reds", rng=(0, 1),
                                 unit="probability"), width="stretch")
-        cols = ["ward", f"hot_{per}_{h}d", f"lst_{per}_{h}d", "cells"]
-        w = wards[cols].sort_values(cols[1], ascending=False).rename(columns={cols[1]: "hotspot probability", cols[2]: "forecast LST (deg C)"})
+        cols = ["ward", f"hot_{per}_{h}d", f"lst_{per}_{h}d"] + [f"pct_{per}_{h}d"] * (f"pct_{per}_{h}d" in wards) + ["cells"]
+        w = wards[cols].sort_values(cols[1], ascending=False).rename(columns={cols[1]: "hotspot probability", cols[2]: "forecast LST (deg C)",
+                                                                            f"pct_{per}_{h}d": "vs city normal (pct)"})
+        if "vs city normal (pct)" in w:
+            w.insert(4, "level", w["vs city normal (pct)"].map(level))
         b.subheader("Ward ranking"); b.dataframe(w.round(2), hide_index=True, height=380, width="stretch")
         b.download_button("Download ward table (CSV)", w.to_csv(index=False), f"{c}_wards_{per}_{h}d.csv")
         A = atlas(c)
