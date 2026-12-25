@@ -18,12 +18,9 @@ checkpoints/
 *.zarr/
 *.npz
 data/raw/
+data/raw_*.log
 data/cubes/
 data/cubes_live/
-
-# old pipeline data and models (kept on disk, not in git)
-legacy/data/
-legacy/models/
 
 # tooling
 graft/.cache/
