@@ -33,9 +33,9 @@ So the plan is built around running many small jobs reliably, two at a time, wit
 One-time setup:
 1. Verify your phone on Kaggle (unlocks GPU and Internet).
 2. Secrets (*Add-ons > Secrets*): `EE_PROJECT`, `EE_KEY` (Earth Engine), optional `WANDB_API_KEY`.
-3. Zip this repo **without** `legacy/`, `.venv/` and `.git/` and upload it as the private dataset `urban-heat-india`.
+3. Zip this repo **without** `.venv/` and `.git/` and upload it as the private dataset `urban-heat-india`.
    Upload a new version whenever the code changes.
-       git archive --format=zip -o urban-heat-india.zip HEAD -- . ":!legacy" ":!graft"
+       git archive --format=zip -o urban-heat-india.zip HEAD -- . ":!graft"
 
 Each training session (`notebooks/09_train_heatnet_kaggle.ipynb`):
 1. New notebook > File > Import notebook. Accelerator **GPU T4 x2**, Internet **On**.
@@ -58,7 +58,7 @@ The smoke test already runs on it. HeatNet at batch 32 on 24 x 24 crops fits eas
 Good uses: Optuna tuning trials, ablation seeds overnight, debugging, anything you would otherwise queue on Kaggle.
 Copy `uhi-cubes` down once (`kaggle datasets download <you>/uhi-cubes`), then:
 
-    python scripts/run_train.py --config config/experiments/ablation.yaml --variant E --seed 0 --cubes data/cubes --out runs
+    python scripts/run_train.py --config config/experiments/main3.yaml --variant E --seed 0 --cubes data/cubes --out runs
 
 Keep the laptop plugged in and cool; same seed and config give the same model on either machine within float16 noise.
 Record which machine ran each result in `DECISIONS.md`.

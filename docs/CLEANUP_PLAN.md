@@ -1,6 +1,6 @@
 # Cleanup and optimisation plan
 
-25 December 2026. Order matters: each phase protects the next one. **Status: Phase 0 done; Phase 1 done except item 7 (needs a retrain) and hotspot use of `sigma` (item 3, tested in Phase 5).** `legacy/data` and `legacy/models` are kept: move them to an archive folder outside the repo in Phase 2.
+25 December 2026. Order matters: each phase protects the next one. **Status: Phases 0 and 2 done (what was kept and why: DECISIONS, 25 Dec); Phase 1 done except item 7 (needs a retrain) and hotspot use of `sigma` (item 3, tested in Phase 5).** The archive is `../urban-heat-archive`.
 
 ## Where the project stands
 
