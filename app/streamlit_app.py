@@ -3,7 +3,6 @@
     streamlit run app/streamlit_app.py
 """
 import json
-from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
@@ -13,9 +12,10 @@ import plotly.graph_objects as go
 import streamlit as st
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+from urban_heat.channels import TARGETS
+from urban_heat.config import ROOT
+
 LIVE, RUNS = ROOT / "data" / "live", ROOT / "runs"
-TARGETS = [f"{p}_{d}d" for p in ("day", "night") for d in (8, 16, 24)]
 LST_RANGE = (20, 50)                                       # fixed colour scale for raw deg C maps
 # Hot and cold are judged against each city's own 2003-2019 LST (percentile 0-100), not a national deg C scale:
 # 38 deg C is hot for Mumbai but ordinary for Jaipur.
