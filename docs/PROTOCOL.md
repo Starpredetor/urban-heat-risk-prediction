@@ -61,5 +61,6 @@ M0 none; M1 coastal inputs; M2 generic spatial attention; M3 upwind attention; M
 - Test years are opened once, in Phase 14. Phases 9 to 11 compare models on validation years.
 
 ## Change log
+- v3, 26 December 2026 (draft, needs supervisor approval): models are compared on four rolling folds scoring 2018-2021 instead of 2020 or 2021 alone; test years unchanged. A running drift correction is applied to every model and baseline alike.
 - v1, 17 December 2026: first draft.
 - v2, 17 December 2026: new split dates, two tracks, Hyderabad added, validation years given separate jobs.

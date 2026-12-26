@@ -63,6 +63,13 @@ Copy `uhi-cubes` down once (`kaggle datasets download <you>/uhi-cubes`), then:
 Keep the laptop plugged in and cool; same seed and config give the same model on either machine within float16 noise.
 Record which machine ran each result in `DECISIONS.md`.
 
+## Watching a run
+
+    uv run scripts/monitor.py          # then open http://localhost:6006
+
+TensorBoard curves for every run under `runs/`, live and finished, plus GPU load. It only reads `log.txt`, so it can be started and
+stopped during training. Everything stays on this computer (see `IPR.md`); `run_train.py --wandb` instead uploads to Weights & Biases.
+
 ## Other options, if Kaggle hours run out
 
 | Option | When |

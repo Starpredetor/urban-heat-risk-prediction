@@ -54,7 +54,8 @@ See `docs/TRAINING.md` for how and where training runs.
 | `models/heatnet.py`, `models/ensemble.py` | the network and every experiment variant; loading its trained seeds and predicting (the only place inputs are assembled) |
 | `models/gbm.py` | persistence and LightGBM; trained once, saved in `runs/lightgbm_*`, retrained only if cubes, features or settings change |
 | `losses.py`, `train.py` | losses and the resumable training loop |
-| `evaluation/` | skill (`metrics.py`), block bootstrap (`bootstrap.py`), Gi* hotspots and uncertainty (`hotspots.py`) |
+| `evaluation/` | skill (`metrics.py`), block bootstrap (`bootstrap.py`), running drift correction (`drift.py`), Gi* hotspots and uncertainty (`hotspots.py`) |
+| `scripts/run_folds.py` | compares models on four rolling folds (2018-2021), never the test years |
 | `scripts/` | one command per step: `build_grids`, `download_data`, `build_cubes`, then `run_*` |
 | `requirements-lock.txt` | exact versions behind the reported results |
 | `app/streamlit_app.py` | the dashboard; reads `data/live` and `runs` only |

@@ -132,6 +132,9 @@ Profile first. Baseline: about 27 s per epoch, 11-13 min per seed. Keep a change
 
 ## Phase 5. Accuracy, one change at a time
 
+**Started 26 Dec 2026.** Done: the four folds, and experiment 1 for the baselines (see DECISIONS). `run_folds.py` also scores an equal-weight
+HeatNet + LightGBM blend (experiment 2). The fold models are trained and scored (DECISIONS, 26 Dec). Next: weather inputs as departures from normal. Experiment 5 is done: LightGBM with early stopping is stronger and ties with M4.
+
 **Selection rule first.** 2020 alone is too noisy: 2020 and 2021 rank the variants differently. Use four rolling folds
 (train up to year N, stop on N+1, score N+2, scored years 2018-2021), refitting climatology and scalers in each.
 Keep a change only if the paired interval excludes zero.
