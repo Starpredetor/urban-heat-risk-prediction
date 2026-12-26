@@ -104,7 +104,7 @@ def test_gfs_uses_only_runs_issued_by_the_forecast_date(tmp_path):
     starts = cube.windows((2019, 2019))[:3]
     runs = pd.date_range("2019-01-01", "2019-01-24", freq="D")
     cols = {f"{v}_{s}": 1.0 for v in cube.GFS_COLS.values() for s in ("d1_8", "d9_16")}
-    d = pd.DataFrame([{"run": r.strftime("%Y-%m-%dT00:00"), "n_d1_8": 32, "n_d9_16": 32, **cols} for r in runs])
+    d = pd.DataFrame([{"run": r.strftime("%Y-%m-%dT00:00"), "n_d1_8": 144, "n_d9_16": 28, **cols} for r in runs])
     d["temperature_2m_above_ground_d1_8"] = np.arange(len(runs), dtype=float)      # value = day of the run
     f = tmp_path / "table" / "gfs" / "x" / "2019-01.csv.gz"; f.parent.mkdir(parents=True)
     d.to_csv(f, index=False)

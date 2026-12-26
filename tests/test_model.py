@@ -128,14 +128,31 @@ def test_crops_equal_plain_slicing():
 
 
 @pytest.mark.slow
-def test_training_learns_and_resumes(tmp_path):
+def test_training_learns(tmp_path):
     cubes = {"a": fake_cube(1), "b": fake_cube(2, seed=1)}
     tr, va = {k: np.arange(7, 60) for k in cubes}, {k: np.arange(71, 86) for k in cubes}
-    net = lambda: HeatNet(ch=16, drop=0.0)
-    base = np.nanmean([r["skill"] for r in evaluate(net(), cubes, va, "cpu").values()])
-    cfg = dict(batch=8, crop=16, steps_per_epoch=25, warmup_steps=20, huber_epochs=2, ema=0.95, lr=3e-3)
-    fit(net(), cubes, tr, va, TrainConfig(max_epochs=2, **cfg), tmp_path)
-    msgs = []
-    best = fit(net(), cubes, tr, va, TrainConfig(max_epochs=4, **cfg), tmp_path, log=msgs.append)
-    assert msgs[0] == "resumed at epoch 2"
+    torch.manual_seed(0); net = HeatNet(ch=16, drop=0.0)
+    base = np.nanmean([r["skill"] for r in evaluate(net, cubes, va, "cpu").values()])
+    cfg = TrainConfig(batch=8, crop=16, steps_per_epoch=25, warmup_steps=20, huber_epochs=2, ema=0.95, lr=3e-3, max_epochs=4)
+    best = fit(net, cubes, tr, va, cfg, tmp_path)
     assert best > base + 0.15, (base, best)
+
+
+@pytest.mark.slow
+def test_interrupted_training_ends_exactly_like_an_uninterrupted_run(tmp_path):
+    cubes = {"a": fake_cube(1)}; tr, va = {"a": np.arange(7, 60)}, {"a": np.arange(71, 74)}
+    cfg = TrainConfig(batch=2, crop=16, steps_per_epoch=3, warmup_steps=2, huber_epochs=1, max_epochs=3)
+
+    def run(out, log=print):
+        torch.manual_seed(0)
+        return fit(HeatNet(ch=16, drop=0.15), cubes, tr, va, cfg, out, log=log)
+
+    def stop(msg):
+        if msg.startswith("epoch   1"):
+            raise KeyboardInterrupt
+    whole = run(tmp_path / "whole"); said = []
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path / "cut", stop)
+    assert run(tmp_path / "cut", said.append) == whole and said[0] == "resumed at epoch 1"
+    a, b = (torch.load(tmp_path / d / "last.pt", weights_only=False) for d in ("whole", "cut"))
+    assert all(torch.equal(a[part][k], b[part][k]) for part in ("model", "ema") for k in a[part])

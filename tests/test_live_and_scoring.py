@@ -97,6 +97,16 @@ def test_block_bootstrap_can_draw_every_date():
     assert all(len(d) == 20 for d in draws)
     assert set(np.concatenate(draws)) == set(range(20))
     assert block_draw(rng, 4, 6).max() < 4                        # fewer dates than one block
+    count = np.bincount(np.concatenate([block_draw(rng, 20, 6) for _ in range(20000)]), minlength=20)
+    assert count.min() > 0.95 * count.mean()                      # first and last dates as often as the others
+
+
+def test_cities_share_the_drawn_dates():
+    from urban_heat.evaluation.bootstrap import shared_draw
+    d = shared_draw(np.random.default_rng(0), {"a": 20, "b": 20}, 6)
+    assert np.array_equal(d["a"], d["b"])
+    with pytest.raises(ValueError):
+        shared_draw(np.random.default_rng(0), {"a": 20, "b": 19}, 6)
 
 
 # ---------- the report says what the numbers say ----------
@@ -151,3 +161,65 @@ def test_lightgbm_models_are_reused_until_the_cubes_change(tmp_path, monkeypatch
     (tmp_path / "kochi.npz").write_bytes(b"new cube")
     with pytest.raises(RuntimeError, match="trained again"):
         gbm.load_or_fit(cfg, tmp_path, cubes, times)
+
+
+# ---------- rolling folds and drift correction ----------
+
+def test_drift_offsets_use_only_errors_known_on_the_forecast_date():
+    from urban_heat.evaluation import drift
+    r = np.random.default_rng(0); y = r.normal(1.0, 1.0, (60, 6, 5, 5)); w = (r.random(y.shape) > 0.4).astype(float); p = np.zeros_like(y)
+    a = drift.offsets(p, y, w)
+    for k in range(6):
+        h, t = k % 3 + 1, 40
+        y2 = y.copy(); y2[t - h + 1:, k] += 100                    # targets that are observed after date t
+        b = drift.offsets(p, y2, w)
+        assert np.array_equal(a[:t + 1, k], b[:t + 1, k]) and b[t + 1, k] > a[t + 1, k] + 0.5
+
+
+def test_drift_offsets_remove_half_of_a_lasting_bias_after_a_full_window():
+    from urban_heat.evaluation import drift
+    y = np.full((60, 6, 4, 4), 2.0); w = np.ones_like(y)
+    assert np.allclose(drift.offsets(np.zeros_like(y), y, w)[-1], 2.0 * drift.WINDOW / (drift.WINDOW + drift.SHRINK))
+    assert np.allclose(drift.offsets(np.zeros_like(y), y, np.zeros_like(y)), 0)              # nothing seen: no shift
+
+
+def test_fold_never_reaches_the_scored_year():
+    from urban_heat.config import experiment
+    d = experiment(ROOT / "config/experiments/main3.yaml", fold=2016)["data"]
+    assert (d["train_years"], d["val_years"], d["cubes"]) == ([2003, 2016], [2017, 2017], "data/folds/2016")
+
+
+def test_short_gfs_runs_do_not_count_as_eight_day_forecasts(tmp_path):
+    import pandas as pd
+    from urban_heat.channels import FUTURE
+    runs = pd.date_range("2016-07-01", "2016-08-31"); full = runs >= "2016-07-24"
+    d = pd.DataFrame({"run": runs, "n_d1_8": np.where(full, 144, 12), "n_d9_16": np.where(full, 28, 0)})
+    for band in cube.GFS_COLS.values():
+        d[f"{band}_d1_8"] = d[f"{band}_d9_16"] = 1.0
+    out = tmp_path / "table/gfs/kochi"; out.mkdir(parents=True); d.to_csv(out / "2016.csv.gz", index=False)
+    starts = cube.windows((2016, 2016)); F, found = cube.gfs_future(tmp_path, "kochi", starts, (1.0, 0.0))
+    on = F[:, 0, FUTURE.index("f_available")] > 0
+    assert found and starts[on][0] >= D("2016-07-19") and cube.window_end(starts)[on][0] > D("2016-07-24")
+
+
+def test_stopped_lightgbm_forecasts_damped_persistence_plus_its_correction(tmp_path):
+    from urban_heat.models import gbm
+    cfg, cubes, times = _tiny(tmp_path); c = cubes["kochi"]; c["damped"] += np.arange(6)[None, :, None, None]
+    X = gbm.features(c, 10, "B")
+    assert gbm.feature_names("B")[gbm.DAMPED:gbm.DAMPED + 6] == [f"damped_{t}" for t in gbm.TARGETS]
+
+    class Half:
+        def predict(self, X): return np.full(len(X), 0.5)
+    assert np.allclose(gbm.predict([Half()] * 6, X, stopped=True), np.arange(6) + 0.5)
+    fixed, stopped = (gbm._saved(cfg, tmp_path, cubes, times, 10, s) for s in (None, {"kochi": np.arange(50, 55)}))
+    assert fixed[0] != stopped[0] and "stop" not in fixed[1]       # models saved before this version stay valid
+
+
+@pytest.mark.slow
+def test_stopped_lightgbm_trains_and_stops(tmp_path):
+    from urban_heat.models import gbm
+    cfg, cubes, times = _tiny(tmp_path); stop = {"kochi": np.arange(50, 56)}; X = gbm.features(cubes["kochi"], 52, "B"); said = []
+    first = gbm.predict(gbm.load_or_fit(cfg, tmp_path, cubes, times, said.append, stop_times=stop), X, stopped=True)
+    assert max(int(m.split()[1]) for m in said if "kept" in m) < 500                         # targets are noise: stops early
+    again = gbm.load(cfg, tmp_path, cubes, times, stop_times=stop)
+    assert np.allclose(gbm.predict(again, X, stopped=True), first, atol=1e-6)
