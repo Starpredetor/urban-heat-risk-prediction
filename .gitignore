@@ -21,6 +21,7 @@ data/raw/
 data/raw_*.log
 data/cubes/
 data/cubes_live/
+data/folds/
 
 # tooling
 graft/.cache/
