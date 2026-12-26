@@ -12,7 +12,10 @@ from .heatnet import VARIANTS, HeatNet
 CHUNK = 16                                                     # full-grid dates run at once
 
 
-def build_model(cfg):
+def build_model(cfg, seed=None):
+    """HeatNet for this experiment; `seed` fixes its random starting weights."""
+    if seed is not None:
+        torch.manual_seed(seed)
     m = cfg["model"]
     return HeatNet(ch=m.get("channels", 48), drop=m.get("dropout", 0.15), future=cfg["track"] == "B", **VARIANTS[m["variant"]])
 

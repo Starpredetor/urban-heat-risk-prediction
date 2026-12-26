@@ -27,6 +27,7 @@ CAP = 120.0                    # staleness cap, days
 N_HARM = 3                     # yearly harmonics in the normal season
 HUBER = 1.5                    # deg C
 MIN_CLEAR = 60                 # fewer clear composites -> land-cover class mean curve
+MIN_GFS = 46                   # training windows with a GFS forecast needed to use GFS at all (one year)
 ANOM_SCALE = 3.0               # anomalies are divided by 3 deg C as inputs
 
 
@@ -321,9 +322,10 @@ def gfs_future(raw, key, starts, normal):
     last_day = window_end(starts) - np.timedelta64(1, "D")
     j = np.searchsorted(run, last_day, side="right") - 1               # newest run not after the forecast date
     nx, ny = normal; r = np.hypot(nx, ny) or 1.0
-    for h, sfx in ((0, "d1_8"), (1, "d9_16")):
+    # steps in a full run: 144 for days 1-8, 28 (64 since June 2019) for days 9-16. Until 23 July 2016 runs had 12, about 36 h
+    for h, sfx, steps in ((0, "d1_8", 72), (1, "d9_16", 14)):
         col = lambda n: d[f"{GFS_COLS[n]}_{sfx}"].values
-        ok_run = (d[f"n_{sfx}"].values > 0) & np.isfinite(col("t2m"))
+        ok_run = (d[f"n_{sfx}"].values >= steps) & np.isfinite(col("t2m"))
         u, v = col("u"), col("v")
         vals = {"f_t2m": col("t2m"), "f_rh": col("rh"), "f_wind": np.hypot(u, v),
                 "f_rain_log1p": np.log1p(np.clip(col("rain"), 0, None)), "f_cloud": col("cloud") / 100,
@@ -390,13 +392,13 @@ def merged_view(raw_dirs, city, tmp):
     return view
 
 
-def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, log=None):
-    """Unscaled cube for one city (scaling needs all cities, see scalers)."""
+def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, log=None, train_years=TRAIN):
+    """Unscaled cube for one city (scaling needs all cities, see scalers). Everything fitted uses train_years only."""
     H, W = spec.height, spec.width
     starts = windows(years)
     T = len(starts)
     doy = np.array([(s - s.astype("datetime64[Y]")).astype(int) + 4 for s in starts])   # window middle
-    train = (starts >= np.datetime64(f"{TRAIN[0]}-01-01")) & (starts < np.datetime64(f"{TRAIN[1] + 1}-01-01"))
+    train = (starts >= np.datetime64(f"{train_years[0]}-01-01")) & (starts < np.datetime64(f"{train_years[1] + 1}-01-01"))
     land = to_grid(cells, "land", H, W) > 0.5
     dw = sorted((Path(raw) / "static" / "dynamic_world" / key).glob("*.npz"))
     cls = None
@@ -483,6 +485,8 @@ def build_city(raw, key, cells, spec, years=(2003, 2026), code=0, weather=True, 
             dp[:, k] = damped(last, steps, phi, h)
     ins = cells[cells["inside_city"].astype(bool)]
     F, meta["sources"]["gfs"] = gfs_future(raw, key, starts, (float(ins["nx"].mean()), float(ins["ny"].mean())))
+    if F[train, 0, FUTURE.index("f_available")].sum() < MIN_GFS:       # too little to learn from: do not show it later either
+        F[:] = 0; meta["sources"]["gfs"] = False
     future = np.broadcast_to(F[..., None, None], (T, 3, len(FUTURE), H, W)).copy()
     return dict(dates=starts, dyn=dyn, static=static_maps(raw, key, cells, spec), future=future, wind=wind,
                 damped=dp, y=y, w=w, city=code, meta=meta, train=train)

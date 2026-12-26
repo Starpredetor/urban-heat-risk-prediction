@@ -132,6 +132,9 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
         k = torch.load(last, map_location=device, weights_only=False)
         model.load_state_dict(k["model"]); ema.load_state_dict(k["ema"]); opt.load_state_dict(k["opt"])
         scaler.load_state_dict(k["scaler"]); state = k["state"]; rng.bit_generator.state = k["rng"]
+        if "torch_rng" in k:                                       # dropout goes on where it stopped
+            torch.set_rng_state(k["torch_rng"].cpu())
+            if amp: torch.cuda.set_rng_state(k["cuda_rng"].cpu(), device)
         log(f"resumed at epoch {state['epoch']}")
     while state["epoch"] < cfg.max_epochs and state["bad"] < cfg.patience:
         model.train(); t0 = time.time(); tot = 0.0
@@ -161,7 +164,8 @@ def fit(model, cubes, train_times, val_times, cfg, out_dir, device="cpu", log=pr
             state["best"] = score
             torch.save({"model": ema.state_dict(), "cfg": asdict(cfg), "val": res}, out_dir / "best.pt")
         torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
-                    "scaler": scaler.state_dict(), "state": state, "rng": rng.bit_generator.state}, last)
+                    "scaler": scaler.state_dict(), "state": state, "rng": rng.bit_generator.state,
+                    "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state(device) if amp else None}, last)
         sec = time.time() - t0
         left = min(cfg.max_epochs - state["epoch"], cfg.patience - state["bad"]) * sec / 60
         log(f"epoch {state['epoch']:3d} loss {tot / cfg.steps_per_epoch:.4f} val skill {score:+.4f} "

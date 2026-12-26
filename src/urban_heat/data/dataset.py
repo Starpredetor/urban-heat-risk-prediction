@@ -6,8 +6,60 @@ import numpy as np
 
 from ..channels import DYNAMIC, FUTURE, STATIC, T_IN
 from ..config import DATA, city_names
+from .cube import harmonics
 
 KEYS = ("dyn", "static", "future", "wind", "damped", "y", "w")
+# city-mean weather and, where GFS forecasts it, the forecast channel. Wind direction stays as it is: it is physical
+WEATHER = {"t2m": "f_t2m", "rh": "f_rh", "wind_speed": "f_wind", "rain_log1p": "f_rain_log1p", "cloud": "f_cloud",
+           "solar": "f_solar", "soil_moisture": None, "blh": None, "land_sea_dt": None}
+
+
+def load(cfg, float32=False, cubes=None):
+    """The cubes of an experiment (cubes: read them from another folder), weather converted if data.weather asks for it."""
+    data = cfg["data"]; weather = data.get("weather", "raw")
+    out, dates = load_cubes(cubes or data["cubes"], data.get("cities") or city_names(), float32)
+    if weather == "departures":
+        weather_departures(out, dates, data["train_years"])
+    elif weather != "raw":
+        raise ValueError(f"data.weather must be raw or departures, not {weather!r}")
+    return out, dates
+
+
+def weather_departures(cubes, dates, train_years):
+    """Replace weather by its departure from the normal of the city and time of year, in place, in units of its usual
+    spread. Fitted on training windows only. ERA5: 3 yearly harmonics. GFS has few training years, so its normal is a
+    straight line (offset and slope) on the ERA5 normal of the window it forecasts."""
+    train, normal = {}, {}
+    for n, d in dates.items():
+        year = d.astype("datetime64[Y]").astype(int) + 1970
+        train[n] = (year >= train_years[0]) & (year <= train_years[1])
+    doy = lambda d: (d - d.astype("datetime64[Y]")).astype(int) + 1
+    for name, f_name in WEATHER.items():
+        k, dep = DYNAMIC.index(name), {}
+        for n, c in cubes.items():
+            v = c["dyn"][:, k, 0, 0].astype("float64")             # one value for the whole grid
+            X = harmonics(doy(dates[n]))
+            normal[n] = np.linalg.lstsq(X[train[n]], v[train[n]], rcond=None)[0]
+            dep[n] = v - X @ normal[n]
+        spread = np.concatenate([dep[n][train[n]] for n in cubes]).std() or 1.0
+        for n, c in cubes.items():
+            c["dyn"][:, k] = np.clip(dep[n] / spread, -5, 5)[:, None, None]
+        if f_name is None:
+            continue
+        k, dep = FUTURE.index(f_name), {}
+        for n, c in cubes.items():
+            for h in range(c["future"].shape[1]):
+                on = c["future"][:, h, FUTURE.index("f_available"), 0, 0] > 0
+                fit = on & train[n]
+                if fit.any():                                      # else the channel is all zero in training
+                    v = c["future"][:, h, k, 0, 0].astype("float64")
+                    base = harmonics(doy(dates[n] + 8 * (h + 1))) @ normal[n]
+                    A = np.stack([np.ones_like(base), base], 1)
+                    dep[n, h] = v - A @ np.linalg.lstsq(A[fit], v[fit], rcond=None)[0], on, fit
+        if dep:
+            spread = np.concatenate([d[fit] for d, _, fit in dep.values()]).std() or 1.0
+            for (n, h), (d, on, _) in dep.items():
+                cubes[n]["future"][:, h, k] = np.where(on, np.clip(d / spread, -5, 5), 0)[:, None, None]
 
 
 def load_cubes(cubes_dir, cities, float32=False):

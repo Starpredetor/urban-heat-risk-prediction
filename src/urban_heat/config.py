@@ -29,9 +29,13 @@ def city(name):
     return {"key": name, **cfg[name]}
 
 
-def experiment(path, cubes=None, variant=None, track=None):
-    """An experiment file from config/experiments, with command-line overrides applied."""
+def experiment(path, cubes=None, variant=None, track=None, fold=None):
+    """An experiment file from config/experiments, with command-line overrides applied.
+    fold N: train to year N, stop on N+1, score N+2, with cubes whose normal season and scalers end in N too."""
     cfg = yaml.safe_load(Path(path).read_text())
+    if fold:
+        cfg["data"] |= {"cubes": f"data/folds/{fold}", "train_years": [2003, fold], "val_years": [fold + 1, fold + 1]}
+        cfg["out"] = f"runs/folds/{fold}"
     if cubes: cfg["data"]["cubes"] = cubes
     if variant: cfg["model"]["variant"] = variant
     if track: cfg["track"] = track
