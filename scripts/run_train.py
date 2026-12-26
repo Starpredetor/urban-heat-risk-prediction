@@ -21,7 +21,7 @@ from pathlib import Path
 import torch
 
 from urban_heat.config import city_names, experiment, run_name
-from urban_heat.data.dataset import load_cubes, prepare, split_times, synthetic_cubes
+from urban_heat.data.dataset import load, prepare, split_times, synthetic_cubes
 from urban_heat.models.ensemble import build_model
 from urban_heat.models.heatnet import VARIANTS
 from urban_heat.train import TrainConfig, fit
@@ -36,12 +36,13 @@ def main():
     ap.add_argument("--variant", help="override model.variant (A-E, M1-M5)")
     ap.add_argument("--track", choices=["A", "B"], help="override track")
     ap.add_argument("--cubes", help="override data.cubes directory")
+    ap.add_argument("--fold", type=int, help="rolling fold N: train to N, stop on N+1 (cubes from build_cubes.py --fold N)")
     ap.add_argument("--out", help="override out directory")
     ap.add_argument("--synthetic", action="store_true", help="made-up cubes for speed tests")
     ap.add_argument("--wandb", action="store_true", help="log to Weights & Biases (key in WANDB_API_KEY)")
     a = ap.parse_args()
 
-    cfg = experiment(a.config, a.cubes, a.variant, a.track)
+    cfg = experiment(a.config, a.cubes, a.variant, a.track, a.fold)
     if a.out: cfg["out"] = a.out
     variant = cfg["model"]["variant"]
     if variant not in VARIANTS:
@@ -50,13 +51,13 @@ def main():
         sys.exit(f"variant {variant} needs causally filled cubes from Phase 6 (data.cubes must point at them)")
 
     cities = cfg["data"].get("cities") or city_names()
-    cubes, dates = synthetic_cubes(cities) if a.synthetic else load_cubes(cfg["data"]["cubes"], cities)
+    cubes, dates = synthetic_cubes(cities) if a.synthetic else load(cfg)
     cubes = prepare(cubes, dates, cfg, a.seed)
     train_t = {n: split_times(d, cfg["data"]["train_years"]) for n, d in dates.items()}
     val_t = {n: split_times(d, cfg["data"]["val_years"]) for n, d in dates.items()}
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = build_model(cfg)
+    model = build_model(cfg, a.seed)
     tcfg = TrainConfig(seed=a.seed, **cfg.get("train", {}))
     name = run_name(cfg)
     out = Path(cfg.get("out", "runs")) / name / f"seed{a.seed}"

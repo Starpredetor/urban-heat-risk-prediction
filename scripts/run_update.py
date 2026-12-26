@@ -25,7 +25,7 @@ import torch
 from urban_heat.channels import DYNAMIC, TARGETS
 from urban_heat.config import ROOT, experiment, run_name
 from urban_heat.data import cube
-from urban_heat.data.dataset import load_cubes, prepare
+from urban_heat.data.dataset import load, prepare
 from urban_heat.evaluation.hotspots import gi_star, total_sd
 from urban_heat.models.ensemble import load_ensemble, predict, set_dropout
 
@@ -50,7 +50,7 @@ def main():
     ap.add_argument("--parallel", type=int, default=8)
     a = ap.parse_args()
     cfg = experiment(a.config)
-    cities = a.cities or cfg["data"]["cities"]
+    cities = cfg["data"]["cities"] = a.cities or cfg["data"]["cities"]
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
     py = sys.executable
     y = dt.date.today().year
@@ -68,7 +68,7 @@ def main():
         "--out", str(LIVE_CUBES), "--scalers", str(scalers)])
 
     say("step 3/4: ensemble forecast")
-    cubes, dates = load_cubes(LIVE_CUBES, cities, float32=True)
+    cubes, dates = load(cfg, float32=True, cubes=LIVE_CUBES)
     cubes = prepare(cubes, dates, cfg, 0)
     sc = json.loads(scalers.read_text())["scalers"]
     calib = ROOT / "runs" / f"hotspots_{cfg['name']}" / "calibration.json"

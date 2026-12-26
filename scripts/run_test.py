@@ -22,8 +22,8 @@ import torch
 
 from urban_heat.channels import TARGETS
 from urban_heat.config import experiment
-from urban_heat.data.dataset import load_cubes, prepare, split_times
-from urban_heat.evaluation.bootstrap import block_draw
+from urban_heat.data.dataset import load, prepare, split_times
+from urban_heat.evaluation.bootstrap import shared_draw
 from urban_heat.evaluation.metrics import ci95, mean_skill, skill, squared_errors
 from urban_heat.models import gbm
 from urban_heat.models.ensemble import checkpoints, load_ensemble, predict
@@ -47,7 +47,7 @@ def main():
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
 
     say("step 1/5: loading cubes")
-    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"], float32=True)
+    cubes, dates = load(cfg, float32=True)
     cubes = prepare(cubes, dates, cfg, 0)
     test = {n: split_times(dates[n], a.years) for n in cubes}
     train = {n: split_times(dates[n], cfg["data"]["train_years"]) for n in cubes}
@@ -88,7 +88,7 @@ def main():
     cities = list(cubes)
 
     def draw():
-        return {n: block_draw(rng, len(test[n]), BLOCK) for n in cities}
+        return shared_draw(rng, {n: len(test[n]) for n in cities}, BLOCK)
     models = list(stats)
     boot = {mdl: [] for mdl in models}; diff = {mdl: [] for mdl in models if mdl != "heatnet"}
     for i in range(DRAWS):

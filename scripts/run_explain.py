@@ -15,7 +15,7 @@ import torch
 
 from urban_heat.channels import DYNAMIC, SENSORS, STATIC, TARGETS
 from urban_heat.config import ROOT, experiment
-from urban_heat.data.dataset import load_cubes, prepare, split_times
+from urban_heat.data.dataset import load, prepare, split_times
 from urban_heat.evaluation.metrics import skill as skill_score
 from urban_heat.evaluation.metrics import squared_errors
 from urban_heat.models import gbm
@@ -59,7 +59,7 @@ def main():
     cfg = experiment(a.config, a.cubes)
     OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
-    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"], float32=True)
+    cubes, dates = load(cfg, float32=True)
     cubes = prepare(cubes, dates, cfg, 0)
     ev = {n: split_times(dates[n], a.years) for n in cubes}
     tr = {n: split_times(dates[n], cfg["data"]["train_years"]) for n in cubes}

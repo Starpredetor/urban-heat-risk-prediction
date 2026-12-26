@@ -6,6 +6,7 @@
 Reads data/raw/*/ (all download folders), writes data/cubes/<city>.npz and data/cubes/scalers.json.
 Scalers are pooled over the cities built together, so build the final set of cities in one run. Cubes for a model that
 is already trained must reuse its scalers: pass --scalers data/cubes/scalers.json and another --out.
+--fold N builds the cubes of one rolling fold (see scripts/run_folds.py).
 """
 import argparse
 import os
@@ -35,7 +36,12 @@ def main():
     ap.add_argument("--workers", type=int, help="parallel city builds (default: one per city)")
     ap.add_argument("--no-weather", action="store_true", help="leave weather channels at zero for every city")
     ap.add_argument("--scalers", help="scalers.json to reuse unchanged (default: fit on the cities built)")
+    ap.add_argument("--fold", type=int, metavar="N", help="cubes for a rolling fold, in data/folds/<N>: normal season and scalers "
+                    "from 2003-N, windows up to N+2")
     a = ap.parse_args()
+    train_years = (2003, a.fold) if a.fold else cube.TRAIN
+    if a.fold:
+        a.out, a.years = str(DATA / "folds" / str(a.fold)), [2003, a.fold + 2]
     raw_dirs = [p for p in Path(a.raw).iterdir() if p.is_dir()]
     have = lambda c: any((d / "lst" / "aqua_day" / c).exists() for d in raw_dirs)
     cities = a.cities or [c for c in city_names(include_test=True) if have(c)]
@@ -45,7 +51,7 @@ def main():
     workers = max(1, min(a.workers or len(cities), len(cities), os.cpu_count() or 1))
     print(f"building {len(cities)} cities with {workers} parallel processes", flush=True)
     built, start = {}, time.time()
-    job = dict(raw_dirs=raw_dirs, out=out, years=tuple(a.years), weather=not a.no_weather)
+    job = dict(raw_dirs=raw_dirs, out=out, years=tuple(a.years), weather=not a.no_weather, train_years=train_years)
     with ProcessPoolExecutor(workers) as pool:
         futs = {pool.submit(build_one, c, specs[c], **job): c for c in cities}
         for i, f in enumerate(as_completed(futs), 1):
@@ -65,13 +71,13 @@ def main():
     (out / "scalers.json").write_text(json.dumps({"scalers": sc, "cities": report}, indent=1, default=str))
 
 
-def build_one(c, spec, raw_dirs, out, years, weather):
+def build_one(c, spec, raw_dirs, out, years, weather, train_years):
     """One city in its own process. Log lines are prefixed with the city so parallel output stays readable."""
     t0 = time.time()
     print(f"{c}: building", flush=True)
     cells = gpd.read_file(DATA / "grids" / f"{c}.gpkg")
     merged = cube.merged_view(raw_dirs, c, out / "_tmp_links")   # a city's files may sit in several download folders
-    b = cube.build_city(merged, c, cells, spec, years, cube.city_code(c), weather=weather,
+    b = cube.build_city(merged, c, cells, spec, years, cube.city_code(c), weather=weather, train_years=train_years,
                         log=lambda m: print(f"{m}  ({time.time() - t0:.0f}s)", flush=True))
     print(f"{c}: built in {time.time() - t0:.0f}s", flush=True)
     return b

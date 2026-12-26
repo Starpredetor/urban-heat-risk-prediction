@@ -22,7 +22,7 @@ import torch
 from urban_heat.channels import TARGETS
 from urban_heat.config import experiment
 from urban_heat.data.cube import season_lst
-from urban_heat.data.dataset import load_cubes, prepare, split_times
+from urban_heat.data.dataset import load, prepare, split_times
 from urban_heat.evaluation.hotspots import gi_star, reliability
 from urban_heat.models.ensemble import load_ensemble, predict, set_dropout
 
@@ -44,7 +44,7 @@ def main():
     sc = json.loads((Path(cfg["data"]["cubes"]) / "scalers.json").read_text())["scalers"]
 
     say("step 1/4: loading cubes and seeds")
-    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"], float32=True)
+    cubes, dates = load(cfg, float32=True)
     cubes = prepare(cubes, dates, cfg, 0)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     nets = load_ensemble(cfg, runs, device)

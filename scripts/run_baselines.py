@@ -16,7 +16,7 @@ import pandas as pd
 
 from urban_heat.channels import TARGETS
 from urban_heat.config import experiment
-from urban_heat.data.dataset import load_cubes, split_times
+from urban_heat.data.dataset import load, split_times
 from urban_heat.evaluation.metrics import table_skill
 from urban_heat.models import gbm
 
@@ -25,11 +25,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     ap.add_argument("--cubes"); ap.add_argument("--runs", default="runs", help="where the results and the LightGBM models go")
+    ap.add_argument("--fold", type=int, help="rolling fold N (see run_folds.py); results go to runs/folds/<N>")
     ap.add_argument("--max-rows", type=int, default=gbm.MAX_ROWS, help="training rows sampled for LightGBM")
+    ap.add_argument("--stopped-only", action="store_true", help="skip the LightGBM version with a fixed 400 trees")
     a = ap.parse_args()
-    cfg = experiment(a.config, a.cubes)
+    cfg = experiment(a.config, a.cubes, fold=a.fold)
     t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True)
-    cubes, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"], float32=True)
+    cubes, dates = load(cfg, float32=True)
     tr = {n: split_times(dates[n], cfg["data"]["train_years"]) for n in cubes}
     va = {n: split_times(dates[n], cfg["data"]["val_years"]) for n in cubes}
     say(f"step 1/4: building the validation table for {', '.join(cubes)}")
@@ -40,8 +42,11 @@ def main():
     i0 = gbm.feature_names(cfg["track"]).index(f"damped_{TARGETS[0]}")
     pred = {"climatology": np.zeros_like(Yv), "persistence": gbm.persistence_table(cubes, va), "damped_persistence": Xv[:, i0:i0 + 6]}
     say("step 3/4: LightGBM")
-    runs = Path(a.runs)
-    pred["lightgbm"] = gbm.predict(gbm.load_or_fit(cfg, runs, cubes, tr, say, a.max_rows), Xv)
+    runs = Path(cfg["out"] if a.fold else a.runs)
+    if not a.stopped_only:
+        pred["lightgbm"] = gbm.predict(gbm.load_or_fit(cfg, runs, cubes, tr, say, a.max_rows), Xv)
+    say("  and the version that corrects damped persistence and stops on the validation year (its score here is flattering)")
+    pred["lightgbm stopped"] = gbm.predict(gbm.load_or_fit(cfg, runs, cubes, tr, say, a.max_rows, va), Xv, stopped=True)
     res = {m: table_skill(p, Yv, Wv, Cv) for m, p in pred.items()}
 
     say("step 4/4: results (skill over climatology on validation years; > 0 beats normal-for-season)")

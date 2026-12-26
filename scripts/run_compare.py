@@ -18,8 +18,8 @@ import pandas as pd
 import torch
 
 from urban_heat.config import experiment
-from urban_heat.data.dataset import load_cubes, prepare, split_times
-from urban_heat.evaluation.bootstrap import block_draw
+from urban_heat.data.dataset import load, prepare, split_times
+from urban_heat.evaluation.bootstrap import shared_draw
 from urban_heat.evaluation.metrics import ci95, mean_skill, squared_errors
 from urban_heat.models.ensemble import checkpoints, load_ensemble, predict
 
@@ -50,7 +50,7 @@ def main():
     have = {v: s for v in a.variants if (s := checkpoints(exp[v], runs))}
     say(f"variants with trained seeds: { {v: len(s) for v, s in have.items()} }")
     stats = {}                                                 # variant -> member (0 = seed mean, then each seed) -> city -> (se, s0)
-    loaded, dates = load_cubes(cfg["data"]["cubes"], cfg["data"]["cities"])
+    loaded, dates = load(cfg)
     for i, v in enumerate(have, 1):
         cubes = prepare({n: dict(c) for n, c in loaded.items()}, dates, exp[v], 0)               # M5 shuffles wind here, exactly as in training
         nets = load_ensemble(exp[v], runs, device)
@@ -67,11 +67,11 @@ def main():
                 stats[v][m_][n] = tuple(e)
         say(f"[{i}/{len(have)}] scored {v} ({LABEL.get(v, v)}), {len(nets)} seeds")
 
-    first = next(iter(stats.values()))[0]; cities = list(first)
+    first = next(iter(stats.values()))[0]
     L = {n: len(se) for n, (se, _) in first.items()}
     rng = np.random.default_rng(0); draws = []
     for _ in range(DRAWS):
-        draws.append({n: block_draw(rng, L[n], BLOCK) for n in cities})
+        draws.append(shared_draw(rng, L, BLOCK))
     boot = {v: np.array([mean_skill(st[0], d) for d in draws]) for v, st in stats.items()}
     rows = []
     for v in stats:
