@@ -1,0 +1,13 @@
+# main3 with one change: weather inputs (ERA5 and GFS) as departures from the normal of the city and time of year
+# (docs/CLEANUP_PLAN.md, Phase 5, experiment 4). Trained on the rolling folds only.
+name: main3dep
+track: B                       # set --track A if GFS is not downloaded
+model: {variant: M4, channels: 48, dropout: 0.15}
+data:
+  cubes: data/cubes
+  cities: [mumbai, kochi, kolkata]
+  weather: departures
+  train_years: [2003, 2019]
+  val_years: [2020, 2020]
+train: {crop: 24, batch: 32, steps_per_epoch: 200, max_epochs: 80, huber_epochs: 10, patience: 10}
+out: runs
